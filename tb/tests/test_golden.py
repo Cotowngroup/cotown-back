@@ -25,6 +25,7 @@ from library.business.export import read_export
 from library.business.maestro import read_maestro
 from library.business.schema import validate_balance, validate_output
 from library.business.transform import TransformResult, transform
+from tests.settings import BUILDINGS
 
 # Folder of the tb package, where the master workbook and the data live
 TB_DIR = Path(__file__).resolve().parents[1]
@@ -49,7 +50,7 @@ CENTS = 2
 @pytest.fixture(scope='module')
 def config() -> Config:
     with (TB_DIR / 'maestro_tb_CTS00.xlsx').open('rb') as source:
-        return read_maestro(source, 'CTS00')
+        return read_maestro(source, 'CTS00', BUILDINGS)
 
 
 # Transformation of the September export with that configuration

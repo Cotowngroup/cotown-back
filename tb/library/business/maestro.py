@@ -5,7 +5,7 @@
 # per configuration table, every cell read as text. Sheets whose name starts
 # with _ are notes and are ignored. Takes a binary stream, so the workbook can
 # come from disk or from Airflows (Admin.Files). The company is not in the
-# workbook: the caller passes it. In Airflows, the workbook of a company is
+# workbook: the caller passes it, with the building rules of the settings. In Airflows, the workbook of a company is
 # the single Admin.Files record named "Maestro TB <empresa>" (decision F3).
 #
 # Copyright Oimbra Technology 2026
@@ -19,21 +19,25 @@ from typing import BinaryIO, NamedTuple
 import pandas as pd
 
 # Application libraries
-from library.business.config import AnnualAccounts, Combination, Config, Reclassification
+from library.business.config import AnnualAccounts, BuildingRule, Combination, Config
 from library.business.errors import ReadError
 
 # Columns the transformation needs from each sheet; other columns (descripcion, motivo) are informative
 REQUIRED_COLUMNS = {
-    'Reglas': ['patron_edificio', 'digitos_numero'],
     'Cuentas': ['cuenta', *AnnualAccounts._fields, 'excluida'],
     'Equivalencias': ['centro_beneficio', 'asset'],
-    'Reclasificaciones': list(Reclassification._fields),
     'Categorias': [*Combination._fields, 'categoria'],
 }
 
 # Values of excluida in Cuentas: empty, the account goes to the TB; si or sí, it does not
 EXCLUDED_VALUES = {'', 'sí', 'si'}
 
+
+# Where the building rule of each company lives, as the messages name it
+BUILDINGS_SETTING = 'BUILDINGS de back/tb/.settings.toml'
+
+# Groups the building pattern must have
+BUILDING_GROUPS = {'edificio', 'numero'}
 
 # Placeholder for an empty cell in the messages about incomplete rows
 EMPTY = '(vacío)'
@@ -70,23 +74,50 @@ def select_maestro(records: list[dict], empresa: str) -> MaestroFile:
     return MaestroFile(id=record['id'], modified=record['Updated_at'] or record['Created_at'])
 
 
-# Read the master workbook of a company into its configuration
-def read_maestro(source: BinaryIO, empresa: str) -> Config:
+# Building rule of a company from the settings ({empresa: {pattern, digits}}), with the problems found
+def building_rule(buildings: dict, empresa: str) -> tuple[BuildingRule | None, list[str]]:
+    # The company needs its entry
+    entry = buildings.get(empresa)
+    if not entry:
+        return None, [f'Falta el patrón de edificio de {empresa}: añádelo a {BUILDINGS_SETTING}.']
+
+    # The pattern compiles and has both groups; digits is a positive whole number
+    errors = []
+    where = f'de {empresa} en {BUILDINGS_SETTING}'
+    try:
+        pattern = re.compile(str(entry.get('pattern', '')))
+        if not pattern.groupindex.keys() >= BUILDING_GROUPS:
+            errors.append(f'El patrón de edificio {where} debe tener los grupos edificio y numero.')
+    except re.error as error:
+        errors.append(f'El patrón de edificio {where} no es una expresión regular válida: {error}.')
+    digits = entry.get('digits')
+    if not isinstance(digits, int) or isinstance(digits, bool) or digits < 1:
+        errors.append(f'digits {where} debe ser un número entero positivo, no "{digits}".')
+    if errors:
+        return None, errors
+    return BuildingRule(pattern, digits), []
+
+
+# Read the master workbook of a company into its configuration, with its building rule from the settings
+def read_maestro(source: BinaryIO, empresa: str, buildings: dict) -> Config:
     # Every sheet as text, except the _ notes
     sheets = pd.read_excel(source, sheet_name=None, dtype=str)
     sheets = {name: sheet for name, sheet in sheets.items() if not name.startswith('_')}
-    errors = []
 
-    # Every needed sheet with its needed columns
+    # The building rule of the company, from the settings; its errors go first, with those of the workbook
+    rule, errors = building_rule(buildings, empresa)
+
+    # Every needed sheet with its needed columns; without them, the rows cannot be checked
+    sheet_errors = []
     for name, columns in REQUIRED_COLUMNS.items():
         if name not in sheets:
-            errors.append(f'Falta la pestaña {name} en la hoja maestra.')
+            sheet_errors.append(f'Falta la pestaña {name} en la hoja maestra.')
             continue
         missing = [column for column in columns if column not in sheets[name].columns]
         if missing:
-            errors.append(f'Faltan columnas en la pestaña {name} de la hoja maestra: {', '.join(missing)}.')
-    if errors:
-        raise ReadError(errors)
+            sheet_errors.append(f'Faltan columnas en la pestaña {name} de la hoja maestra: {', '.join(missing)}.')
+    if sheet_errors:
+        raise ReadError([*errors, *sheet_errors])
 
     # Rows with something in the columns the process reads, codes without surrounding spaces; texts (categories,
     # CCAA) stay exactly as written, since they are part of the TB
@@ -96,26 +127,11 @@ def read_maestro(source: BinaryIO, empresa: str) -> Config:
             sheet[column] = sheet[column].str.strip()
         return sheet
 
-    rules = sheets['Reglas'].dropna(how='all')
     accounts = table('Cuentas', ['cuenta', 'excluida'])
     equivalences = table('Equivalencias', ['centro_beneficio'])
-    reclassifications = table('Reclasificaciones', list(Reclassification._fields))
     categories = table('Categorias', list(Combination._fields))
     accounts['excluida'] = accounts['excluida'].fillna('').str.lower()
     categories['asset'] = categories['asset'].fillna('')
-
-    # Reglas: a single row with the building pattern and the number length
-    if len(rules) != 1:
-        errors.append(f'La pestaña Reglas debe tener una sola fila y tiene {len(rules)}.')
-    else:
-        if not str(rules['digitos_numero'].iloc[0]).strip().isdigit():
-            errors.append(f'digitos_numero de la pestaña Reglas no es un número: "{rules['digitos_numero'].iloc[0]}".')
-        try:
-            groups = re.compile(str(rules['patron_edificio'].iloc[0])).groupindex
-            if not {'edificio', 'numero'} <= groups.keys():
-                errors.append('patron_edificio de la pestaña Reglas debe tener los grupos edificio y numero.')
-        except re.error as error:
-            errors.append(f'patron_edificio de la pestaña Reglas no es una expresión regular válida: {error}.')
 
     # Cuentas: each account once; excluida is "sí" or empty; an account that goes to the TB needs both CCAA
     for row in accounts[accounts['cuenta'].isna()].fillna(EMPTY).itertuples():
@@ -136,14 +152,6 @@ def read_maestro(source: BinaryIO, empresa: str) -> Config:
     for centre in equivalences.loc[equivalences['centro_beneficio'].duplicated(), 'centro_beneficio'].unique():
         errors.append(f'Equivalencias: el centro {centre} está repetido. Deja una sola fila.')
 
-    # Reclasificaciones: account, SAP service and TB service; the centre is optional
-    incomplete = reclassifications[['cuenta', 'servicio_sap', 'servicio_tb']].isna().any(axis=1)
-    for row in reclassifications[incomplete].fillna(EMPTY).itertuples():
-        errors.append(
-            f'Reclasificaciones: fila incompleta (cuenta {row.cuenta}, servicio_sap {row.servicio_sap}, '
-            f'servicio_tb {row.servicio_tb}).'
-        )
-
     # Categorias: account, service and category, the asset only in exceptions; one row per account + service + asset
     incomplete = categories[['cuenta', 'servicio', 'categoria']].isna().any(axis=1)
     for row in categories[incomplete].fillna(EMPTY).itertuples():
@@ -159,19 +167,13 @@ def read_maestro(source: BinaryIO, empresa: str) -> Config:
     # Configuration of the company
     return Config(
         empresa=empresa,
-        patron_edificio=rules['patron_edificio'].iloc[0],
-        digitos_numero=int(rules['digitos_numero'].iloc[0]),
+        edificio=rule,
         excluidas=list(accounts.loc[is_excluded, 'cuenta']),
         cuentas={
             row.cuenta: AnnualAccounts(row.ccaa1, row.ccaa2)
             for row in accounts[~is_excluded].itertuples(index=False)
         },
         equivalencias=dict(zip(equivalences['centro_beneficio'], equivalences['asset'], strict=True)),
-        # An empty centre (NaN, or only spaces before the strip) means a general row
-        reclasificaciones=[
-            Reclassification(row.cuenta, row.servicio_sap, row.centro_beneficio or None, row.servicio_tb)
-            for row in reclassifications.fillna({'centro_beneficio': ''}).itertuples(index=False)
-        ],
         # An empty asset is the general row of the account + service
         categorias={
             Combination(row.cuenta, row.servicio, row.asset): row.categoria

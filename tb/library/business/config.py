@@ -2,15 +2,25 @@
 # library/business/config.py
 # ------------------------------------------------------------------------------
 # Configuration of one company, as read from its master workbook
-# (maestro_tb_<empresa>.xlsx). The transformation only sees this object, never
-# the workbook, so the configuration can come from disk or from Airflows.
+# (maestro_tb_<empresa>.xlsx) plus its building rule (BUILDINGS in
+# .settings.toml). The transformation only sees this object, never the
+# workbook or the settings, so the configuration can come from disk or from
+# Airflows.
 #
 # Copyright Oimbra Technology 2026
 # ==============================================================================
 
 # Standard libraries
+import re
 from dataclasses import dataclass
 from typing import NamedTuple
+
+
+# How the profit centre of a building or flat gives its asset: the pattern has the groups edificio and numero, and the
+# asset is edificio + numero padded to digits
+class BuildingRule(NamedTuple):
+    pattern: re.Pattern
+    digits: int
 
 
 # Category and annual-accounts grouping that a TB row carries
@@ -38,22 +48,12 @@ class Combination(NamedTuple):
         return f'{self.cuenta} {self.servicio} {self.asset}'
 
 
-# Row of Reclasificaciones: lines of cuenta + servicio_sap (and centre, when given) take servicio_tb
-class Reclassification(NamedTuple):
-    cuenta: str
-    servicio_sap: str
-    centro_beneficio: str | None
-    servicio_tb: str
-
-
 # Tables of the master workbook that the transformation uses
 @dataclass(frozen=True)
 class Config:
     empresa: str
-    patron_edificio: str
-    digitos_numero: int
+    edificio: BuildingRule
     excluidas: list[str]
     cuentas: dict[str, AnnualAccounts]
     equivalencias: dict[str, str]
-    reclasificaciones: list[Reclassification]
     categorias: dict[Combination, str]

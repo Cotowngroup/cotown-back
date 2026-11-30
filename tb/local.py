@@ -3,7 +3,8 @@
 # ------------------------------------------------------------------------------
 # Command line, to try an export without uploading it: python local.py
 # <export.xlsx> --maestro maestro_tb_<empresa>.xlsx [--csv salida.csv]. Reads
-# the SAP export and the company's master workbook, transforms, validates and
+# the SAP export and the company's master workbook (with its building rule,
+# BUILDINGS in .settings.toml), transforms, validates and
 # either writes the CSV or prints a summary (rows, keys, total per month). On
 # any error nothing is written, every error goes to stderr and the exit code
 # is 1.
@@ -23,6 +24,7 @@ from library.business.errors import ReadError
 from library.business.export import read_export
 from library.business.maestro import read_maestro
 from library.business.run import error_lines, summary_lines, transform_and_validate
+from library.services.config import settings
 
 # File name of a master workbook; the company comes from it
 MAESTRO_NAME = re.compile(r'^maestro_tb_(?P<empresa>[^.]+)\.xlsx$', re.IGNORECASE)
@@ -63,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     if name_match:
         try:
             with args.maestro.open('rb') as source:
-                config = read_maestro(source, name_match['empresa'])
+                config = read_maestro(source, name_match['empresa'], settings.get('BUILDINGS', {}).to_dict())
         except ReadError as error:
             errors.extend(error.errors)
         except OSError as error:

@@ -61,8 +61,13 @@ class UploadResult:
     tb: pd.DataFrame | None = field(default=None, compare=False)
 
 
-# Process one upload: read the export, fetch the master workbook of its company, transform and validate
-def process_upload(export_source: BinaryIO, fetch_maestro: Callable[[str], MaestroWorkbook]) -> UploadResult:
+# Process one upload: read the export, fetch the master workbook of its company, transform and validate. buildings
+# is BUILDINGS of the settings: the building rule of each company
+def process_upload(
+    export_source: BinaryIO,
+    fetch_maestro: Callable[[str], MaestroWorkbook],
+    buildings: dict,
+) -> UploadResult:
     errors: list[str] = []
     company = months = maestro_line = None
 
@@ -93,7 +98,7 @@ def process_upload(export_source: BinaryIO, fetch_maestro: Callable[[str], Maest
         try:
             maestro = fetch_maestro(company)
             maestro_line = f'Hoja maestra: {maestro_name(company)}, modificada el {maestro.modified}.'
-            config = read_maestro(BytesIO(maestro.content), company)
+            config = read_maestro(BytesIO(maestro.content), company, buildings)
         except ReadError as error:
             errors.extend(error.errors)
         except (*NOT_A_WORKBOOK, ValueError) as error:

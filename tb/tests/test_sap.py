@@ -24,6 +24,7 @@ from library.business.export import read_export
 from library.business.maestro import read_maestro
 from library.business.run import transform_and_validate
 from library.business.sap import Masters, Selection, build_export
+from tests.settings import BUILDINGS
 
 # Folder of the tb package, where the master workbook and the data live
 TB_DIR = Path(__file__).resolve().parents[1]
@@ -211,7 +212,7 @@ def august_and_september() -> bytes:
 # Golden test: from SAP, August and September give, to the cent, the TB of the export done by hand (932 rows)
 def test_august_and_september_from_sap_match_the_manual_export():
     with (TB_DIR / 'maestro_tb_CTS00.xlsx').open('rb') as source:
-        config = read_maestro(source, 'CTS00')
+        config = read_maestro(source, 'CTS00', BUILDINGS)
     with (TB_DIR / 'data' / 'TB - CTS - SEP.xlsx').open('rb') as source:
         manual = read_export(source)
 

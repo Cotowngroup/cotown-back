@@ -23,4 +23,9 @@ SAPURL_GL='https://my429724.businessbydesign.cloud.sap/sap/byd/odata/ana_busines
 SAPBOOKS = { CTS00 = 'ES02' }
 SAPBOOKNAMES = { ES02 = 'Sistema Contable Gestora ES' }
 
+# Building rule of each company, for its building and flat profit centres: the pattern has the groups edificio and
+# numero, and the asset is edificio + numero padded to digits. CTS00: CTS + city (3 letters) + building (3 letters) +
+# number [+ _floor.door], e.g. CTSBCNBAI0033_04.01 -> BAI0033. Only changes if SAP changes how it codes the centres
+BUILDINGS = { CTS00 = { pattern = '^CTS[A-Z]{3}(?P<edificio>[A-Z]{3})(?P<numero>\d{3,4})(_.*)?$', digits = 4 } }
+
 # Secrets in .secrets.toml (not in git): GQLPASS, DBPASS, SSHPKEY (path of the SSH key of DBHOST), DWDBPASS, SAPPASS

@@ -18,19 +18,15 @@ import pytest
 # Application libraries
 from library.business.config import AnnualAccounts, Combination
 from library.business.errors import ReadError
-from library.business.maestro import read_maestro
-
-# Building centre pattern of CTS00
-CTS00_PATTERN = r'^CTS[A-Z]{3}(?P<edificio>[A-Z]{3})(?P<numero>\d{3,4})(_.*)?$'
+from library.business.maestro import building_rule, read_maestro
+from tests.settings import BUILDINGS
 
 
 # Master workbook in memory with the given Cuentas and Categorias rows and minimal other sheets
 def maestro(cuentas: list[list], categorias: list[list]) -> BytesIO:
     sheets = {
-        'Reglas': [['patron_edificio', 'digitos_numero'], [CTS00_PATTERN, '4']],
         'Cuentas': [['cuenta', 'ccaa1', 'ccaa2', 'excluida', 'descripcion', 'motivo'], *cuentas],
         'Equivalencias': [['centro_beneficio', 'asset', 'motivo'], ['CTS01', 'Manco', 'Sociedad']],
-        'Reclasificaciones': [['cuenta', 'servicio_sap', 'centro_beneficio', 'servicio_tb', 'motivo']],
         'Categorias': [['cuenta', 'servicio', 'asset', 'categoria', 'descripcion', 'motivo'], *categorias],
     }
     book = openpyxl.Workbook()
@@ -58,7 +54,7 @@ def test_accounts_and_categories_are_read():
         ],
     )
 
-    config = read_maestro(source, 'CTS00')
+    config = read_maestro(source, 'CTS00', BUILDINGS)
 
     assert config.cuentas == {'705000': AnnualAccounts('PL', 'Revenue')}
     assert config.excluidas == ['570000']
@@ -84,7 +80,7 @@ def test_account_and_category_errors_are_all_reported():
     )
 
     with pytest.raises(ReadError) as raised:
-        read_maestro(source, 'CTS00')
+        read_maestro(source, 'CTS00', BUILDINGS)
 
     assert raised.value.errors == [
         'Cuentas: la cuenta 629000 está repetida. Deja una sola fila.',
@@ -93,3 +89,40 @@ def test_account_and_category_errors_are_all_reported():
         'Categorias: fila incompleta (cuenta 705000, servicio S_70505, categoria (vacío)).',
         'Categorias: 705000 S_70504 tiene repetida la fila general (sin asset). Deja una sola fila.',
     ]
+
+
+# The building rule of the company comes from BUILDINGS of the settings and goes into the configuration
+def test_building_rule_goes_into_the_configuration():
+    config = read_maestro(maestro(cuentas=[], categorias=[]), 'CTS00', BUILDINGS)
+
+    assert config.edificio.pattern.match('CTSBCNBAI0033_04.01')['numero'] == '0033'
+    assert config.edificio.digits == 4
+
+
+# A company without its entry in BUILDINGS is an error, reported with those of the workbook
+def test_company_without_building_rule_is_error():
+    with pytest.raises(ReadError) as raised:
+        read_maestro(maestro(cuentas=[['705000', 'PL', None, None, None, None]], categorias=[]), 'CTS00', {})
+
+    assert raised.value.errors == [
+        'Falta el patrón de edificio de CTS00: añádelo a BUILDINGS de back/tb/.settings.toml.',
+        'Cuentas: a la cuenta 705000 le falta ccaa1 o ccaa2. Complétala o márcala como excluida.',
+    ]
+
+
+# A pattern that does not compile or lacks a group, and digits that are not a positive whole number, are errors
+@pytest.mark.parametrize(
+    ('entry', 'error'),
+    [
+        ({'pattern': '^CTS(', 'digits': 4}, 'no es una expresión regular válida'),
+        ({'pattern': '^CTS(?P<edificio>[A-Z]{3})$', 'digits': 4}, 'debe tener los grupos edificio y numero'),
+        ({'pattern': r'^(?P<edificio>[A-Z]{3})(?P<numero>\d+)$', 'digits': '4'}, 'número entero positivo'),
+        ({'pattern': r'^(?P<edificio>[A-Z]{3})(?P<numero>\d+)$', 'digits': 0}, 'número entero positivo'),
+    ],
+)
+def test_wrong_building_rule_is_error(entry: dict, error: str):
+    rule, errors = building_rule({'CTS00': entry}, 'CTS00')
+
+    assert rule is None
+    assert len(errors) == 1
+    assert error in errors[0]

@@ -224,6 +224,12 @@ def storeWorkbook(apiClient, id, content):
     raise ReadError(['No se puede guardar el TB en el fichero de la carga: {}.'.format(e)])
 
 
+# Building rule of each company (BUILDINGS of .settings.toml), as a plain dict
+def buildings():
+
+  return settings.get('BUILDINGS', {}).to_dict()
+
+
 # Master workbook of a company: the single Admin.Files record 'Maestro TB <empresa>'
 def fetchMaestro(apiClient, empresa):
 
@@ -356,7 +362,7 @@ def processUpload(dbClient, con, dwClient, apiClient, id):
   logger.info('Processing TB upload {}...'.format(id))
   try:
     export = download(apiClient, id, 'Batch/Tb_upload')
-    result = process_upload(io.BytesIO(export), lambda empresa: fetchMaestro(apiClient, empresa))
+    result = process_upload(io.BytesIO(export), lambda empresa: fetchMaestro(apiClient, empresa), buildings())
     if result.status == 'ok':
       storeTB(dwClient, id, result)
       storeWorkbook(apiClient, id, result.workbook)

@@ -2,7 +2,7 @@
 
 Este proceso convierte el export de Trial Balance de SAP en los movimientos mensuales de la TB de Cotown. Sustituye al trabajo que se hacía a mano en Excel: limpiar el export, BUSCARV, tabla dinámica, cuadre y pegado de valores.
 
-Todo lo que es una decisión contable (cómo se llama cada edificio, qué líneas se reclasifican, qué categoría lleva cada combinación) está en tablas de configuración que se pueden editar. El programa no decide nada por su cuenta: si algo no se puede resolver con esas tablas, se para y dice qué falta.
+Todo lo que es una decisión contable (cómo se llama cada edificio, qué categoría lleva cada combinación) está en tablas de configuración que se pueden editar. El programa no decide nada por su cuenta: si algo no se puede resolver con esas tablas, se para y dice qué falta.
 
 Especificación técnica: `.backlog/tb/transformacion-tb.md` del repo de documentación `cotown`.
 
@@ -93,12 +93,11 @@ Ejemplo con una línea real del export:
 4. **Limpia el centro de beneficio.** Quita el prefijo `AT-` si lo hay.
 5. **Calcula el servicio.** Si el producto empieza por `S_`, el servicio es ese código. Si no, es la cuenta. → `S_70504`
 6. **Calcula la descripción.** El texto del producto si es un servicio `S_`. Si no, el texto de la cuenta. → `LIMPIEZA CHECK OUT`
-7. **Calcula el asset** a partir del centro de beneficio (ver `Equivalencias` y `Reglas`). → `BAI0033`
-8. **Reclasifica** si la línea está en `Reclasificaciones`.
-9. **Asigna categoría, CCAA 1 y CCAA 2.** La categoría sale de `Categorias`: la fila de cuenta + servicio + asset si existe y, si no, la fila general de cuenta + servicio. CCAA 1 y CCAA 2 salen de la cuenta, en `Cuentas`. → `Checkout Cleaning Services (Final cleaning)`, `PL`
-10. **Agrupa** por clave y mes y suma. La clave es la misma que la columna K de la TB:
+7. **Calcula el asset** a partir del centro de beneficio (ver `Equivalencias` y «Patrón de edificio»). → `BAI0033`
+8. **Asigna categoría, CCAA 1 y CCAA 2.** La categoría sale de `Categorias`: la fila de cuenta + servicio + asset si existe y, si no, la fila general de cuenta + servicio. CCAA 1 y CCAA 2 salen de la cuenta, en `Cuentas`. → `Checkout Cleaning Services (Final cleaning)`, `PL`
+9. **Agrupa** por clave y mes y suma. La clave es la misma que la columna K de la TB:
     `705000 S_70504 BAI0033 Checkout Cleaning Services (Final cleaning)`
-11. **Cuadra.** Cada mes debe sumar 0, y el total debe coincidir con el del export después del filtro.
+10. **Cuadra.** Cada mes debe sumar 0, y el total debe coincidir con el del export después del filtro.
 
 ## Resultado
 
@@ -138,13 +137,13 @@ En Airflows, la hoja maestra de cada empresa está en **Ficheros** (`Admin.Files
 
 La hoja maestra no se comprueba al guardarla: si tiene algún error, aparece en el `Log` de la siguiente carga de un export de SAP. El `Log` de cada carga anota la fecha de modificación de la hoja maestra usada. No se guarda historial, así que conviene conservar una copia antes de cambiarla. Cambiar la hoja maestra **no cambia** los meses ya cargados: para aplicarla a un mes, hay que volver a procesar su export (ponerlo en `pendiente` o subirlo de nuevo).
 
-### Pestaña `Reglas`: patrón de los centros de beneficio de edificio
+### Patrón de edificio: centros de beneficio de edificio y de piso
 
-Indica cómo se lee un centro de beneficio de edificio o de piso. Una sola fila. Para CTS00:
+No está en la hoja maestra: está en `BUILDINGS` de `back/tb/.settings.toml`, con una entrada por empresa, como `SAPBOOKS`. `pattern` es una expresión regular con los grupos `edificio` y `numero`, y `digits` es la longitud a la que se completa el número. Para CTS00:
 
-| patron_edificio | digitos_numero |
-|---|---|
-| `^CTS[A-Z]{3}(?P<edificio>[A-Z]{3})(?P<numero>\d{3,4})(_.*)?$` | `4` |
+```toml
+BUILDINGS = { CTS00 = { pattern = '^CTS[A-Z]{3}(?P<edificio>[A-Z]{3})(?P<numero>\d{3,4})(_.*)?$', digits = 4 } }
+```
 
 El centro de beneficio se lee en partes: `CTS` + ciudad (3 letras) + edificio (3 letras) + número [+ `_planta.puerta`]. El asset es edificio + número completado a 4 dígitos.
 
@@ -154,7 +153,7 @@ El centro de beneficio se lee en partes: `CTS` + ciudad (3 letras) + edificio (3
 | `CTSBCNBAI0033` | `BAI0033` |
 | `CTSMADGTF038_PB.IZ` | `GTF0038` |
 
-Solo se toca si SAP cambia la forma de codificar los centros.
+Solo se cambia si SAP cambia la forma de codificar los centros, o al dar de alta una empresa nueva. Si falta la entrada de una empresa o no es válida, la carga da error.
 
 ### Pestaña `Equivalencias`: centros de beneficio con un asset distinto
 
@@ -178,15 +177,15 @@ Contenido de CTS00 (el motivo no está en la hoja):
 | `CTSBCNCOR0396` | `CSG0396` | Còrsega 396: ídem |
 | `CTSBCNMAD0110` | `AVM0110` | Avenida Madrid 110: ídem |
 | `CTSVLCFAC0002` | `PFC0002` | Paseo Facultades 2: ídem |
-| `CTSMADDCT075` | `DCT075` | La TB usa 3 dígitos; la regla daría `DCT0075` |
-| `CTSBCNROB067A` | `ROB067A` | La TB usa 3 dígitos y letra; la regla no admite la letra |
+| `CTSMADDCT075` | `DCT075` | La TB usa 3 dígitos; el patrón daría `DCT0075` |
+| `CTSBCNROB067A` | `ROB067A` | La TB usa 3 dígitos y letra; el patrón no admite la letra |
 | `CTSBCNROB067B` | `ROB067B` | Ídem |
 
 Se busca así:
 
 1. El centro completo. Así se resuelven los fijos y las ciudades.
 2. La base del centro, sin el sufijo de piso. Así una sola fila de edificio sirve para todos sus pisos: `CTSBCNCON0012_BJ.01` → `CCD0012`, `CTSMADDCT075_01.IZ` → `DCT075`.
-3. Si la base no está en la tabla, se aplica la regla del patrón (pestaña `Reglas`).
+3. Si la base no está en la tabla, se aplica el patrón de edificio.
 
 **Cuándo editarla:** cuando aparezca un edificio nuevo cuyo código en la TB no coincida con el de SAP, o un nuevo centro fijo o de ciudad. Si un centro no encaja en nada, el programa da error y lo nombra.
 
@@ -207,23 +206,6 @@ Se generó una vez desde la TB de 09.2026 (CCAA de la pestaña `TB`) y la antigu
 
 **Cuándo editarla:** cuando SAP empiece a usar una cuenta nueva.
 
-### Pestaña `Reclasificaciones`: cambios de servicio
-
-Algunas líneas llegan de SAP con un servicio que no encaja con la fila de la TB donde contablemente deben ir. Esta tabla les cambia el servicio.
-
-| Columna | Contenido |
-|---|---|
-| `cuenta` | Cuenta de mayor |
-| `servicio_sap` | Servicio calculado del export |
-| `centro_beneficio` | Opcional. Si se rellena, solo afecta a ese centro (limpio, sin `AT-`) |
-| `servicio_tb` | Servicio con el que debe quedar |
-
-Contenido inicial de CTS00: **vacía**. Con los datos de septiembre de 2026, la TB no necesita ninguna reclasificación: todos los importes van con el servicio que trae SAP.
-
-- Cada fila se aplica en todos los meses y en todas las ejecuciones. Si una reclasificación deja de valer, hay que borrar la fila.
-- Una fila sin centro afecta a todas las líneas de esa cuenta y servicio. Una fila con centro gana a una sin centro.
-- Son decisiones contables, no reglas: conviene dejar constancia fuera de la hoja de quién aprobó cada fila.
-
 ### Pestaña `Categorias`: categoría de cada cuenta + servicio
 
 Sustituye al BUSCARV contra la columna K de la TB.
@@ -231,7 +213,7 @@ Sustituye al BUSCARV contra la columna K de la TB.
 | Columna | Contenido |
 |---|---|
 | `cuenta` | Cuenta de mayor |
-| `servicio` | Servicio, ya reclasificado |
+| `servicio` | Servicio |
 | `asset` | Vacío en la fila general. Con asset, excepción solo para ese asset |
 | `categoria` | Categoría de producto de la TB |
 | `descripcion` | Informativa: texto del servicio |
@@ -249,14 +231,13 @@ Se generó una vez desde la TB de 09.2026: la general de cada cuenta + servicio 
 
 | Error | Qué hacer |
 |---|---|
+| Falta el patrón de edificio de una empresa, o no es válido | Añadir o corregir su entrada en `BUILDINGS` de `back/tb/.settings.toml` |
 | Centro de beneficio sin asset | Añadirlo a `Equivalencias` o revisar si es un error de SAP |
 | Servicio sin categoría | Añadir a `Categorias` la fila general de cuenta + servicio |
 | Cuenta sin CCAA | Añadir la cuenta a `Cuentas` con `ccaa1` y `ccaa2` |
 | Fila incompleta o repetida en `Categorias` | Rellenar `cuenta`, `servicio` y `categoria`, y dejar una sola fila por cuenta + servicio + asset (una sola general) |
 | Cuenta repetida, sin CCAA o con `excluida` no válido en `Cuentas` | Una fila por cuenta; `ccaa1` y `ccaa2` si no está excluida; `excluida` es `sí` o vacío |
 | Cuenta excluida que no neta 0 | Revisar en SAP. Si debe pasar a la TB, quitar la marca `excluida` en `Cuentas` y darle CCAA |
-| Reclasificación en conflicto | Una línea del export cae en dos filas de la misma cuenta y servicio, las dos con el mismo centro o las dos sin centro: dejar una |
-| Fila incompleta en `Reclasificaciones` | Rellenar `cuenta`, `servicio_sap` y `servicio_tb`; solo `centro_beneficio` es opcional |
 | Varias empresas en el export | Exportar de SAP una sola sociedad |
 | La hoja maestra debe llamarse `maestro_tb_<empresa>.xlsx` | Renombrar el fichero: de su nombre sale la empresa |
 | Periodo que no es un mes (`013.2026`…`016.2026`) | Exportar de SAP solo los periodos mensuales `001`-`012` |

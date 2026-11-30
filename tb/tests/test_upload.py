@@ -20,6 +20,7 @@ import openpyxl
 # Application libraries
 from library.business.errors import ReadError
 from library.business.upload import MaestroWorkbook, UploadResult, process_upload
+from tests.settings import BUILDINGS
 
 # Folder of the tb package, where the master workbook and the data live
 TB_DIR = Path(__file__).resolve().parents[1]
@@ -58,7 +59,7 @@ def workbook(*rows: list) -> bytes:
 
 # A good export with the master workbook of its company: ok, with the summary and the workbook date in the Log
 def test_good_export_is_ok_with_summary():
-    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()))
+    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()), BUILDINGS)
 
     assert result.status == 'ok'
     assert (result.company, result.months, result.rows) == ('CTS00', '2026-08, 2026-09', 932)
@@ -69,7 +70,7 @@ def test_good_export_is_ok_with_summary():
 
 # A good upload gives back its own export with the TB rows in a sheet TB, after the export sheet
 def test_good_export_gives_back_the_export_with_the_tb_sheet():
-    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()))
+    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()), BUILDINGS)
 
     book = openpyxl.load_workbook(BytesIO(result.workbook), read_only=True)
     assert book.sheetnames == ['Exportac. 21.10.2026 12.15.22', 'TB']
@@ -78,7 +79,7 @@ def test_good_export_gives_back_the_export_with_the_tb_sheet():
 
 # A good upload gives back its TB rows, for the DW
 def test_good_export_gives_back_its_tb_rows():
-    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()))
+    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(MAESTRO.read_bytes()), BUILDINGS)
 
     assert len(result.tb) == 932
     assert sorted(result.tb['mes'].unique()) == ['2026-08', '2026-09']
@@ -88,12 +89,12 @@ def test_good_export_gives_back_its_tb_rows():
 def test_master_workbook_errors_go_to_the_log():
     broken = workbook(['nada'])
 
-    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(broken))
+    result = process_upload(BytesIO(EXPORT.read_bytes()), admin_files(broken), BUILDINGS)
 
     assert result.status == 'error'
     assert (result.company, result.months, result.rows, result.totals) == ('CTS00', '2026-08, 2026-09', None, None)
     assert 'Hoja maestra: Maestro TB CTS00, modificada el 2026-11-24T16:30:00.' in result.log
-    assert 'Falta la pestaña Reglas en la hoja maestra.' in result.log
+    assert 'Falta la pestaña Cuentas en la hoja maestra.' in result.log
     assert 'Falta la pestaña Categorias en la hoja maestra.' in result.log
     assert result.workbook is None
 
@@ -102,7 +103,7 @@ def test_master_workbook_errors_go_to_the_log():
 def test_missing_master_workbook_is_an_error():
     fetch = admin_files(MAESTRO.read_bytes(), company='VDS00')
 
-    result = process_upload(BytesIO(EXPORT.read_bytes()), fetch)
+    result = process_upload(BytesIO(EXPORT.read_bytes()), fetch, BUILDINGS)
 
     assert result.status == 'error'
     assert result.company == 'CTS00'
@@ -114,7 +115,7 @@ def test_missing_master_workbook_is_an_error():
 def test_file_that_is_not_an_export_is_an_error():
     fetch = admin_files(MAESTRO.read_bytes())
 
-    result = process_upload(BytesIO(workbook(['Otra cosa'])), fetch)
+    result = process_upload(BytesIO(workbook(['Otra cosa'])), fetch, BUILDINGS)
 
     assert result == UploadResult(
         status='error',
@@ -130,7 +131,7 @@ def test_file_that_is_not_an_export_is_an_error():
 
 # A file that cannot be opened as a workbook is an error too, not a crash of the batch
 def test_file_that_is_not_a_workbook_is_an_error():
-    result = process_upload(BytesIO(b'%PDF-1.7 not a workbook'), admin_files(MAESTRO.read_bytes()))
+    result = process_upload(BytesIO(b'%PDF-1.7 not a workbook'), admin_files(MAESTRO.read_bytes()), BUILDINGS)
 
     assert result.status == 'error'
     assert 'No se puede abrir el export como libro Excel' in result.log
@@ -145,7 +146,7 @@ def test_export_with_several_companies_is_an_error():
         *[[None, company, 'X', '705000', 'T', 'S_70504', 'T', 'CTS01', 1.0] for company in ('CTS00', 'VDS00')],
     ]
 
-    result = process_upload(BytesIO(workbook(*rows)), fetch)
+    result = process_upload(BytesIO(workbook(*rows)), fetch, BUILDINGS)
 
     assert result.status == 'error'
     assert 'El export tiene varias empresas (CTS00, VDS00)' in result.log

@@ -15,11 +15,9 @@ import pandas as pd
 import pytest
 
 # Application libraries
-from library.business.config import AnnualAccounts, Combination, Config, Reclassification
+from library.business.config import AnnualAccounts, Combination, Config
 from library.business.transform import TransformResult, transform
-
-# Building centre pattern of CTS00, as in the Reglas sheet of the master workbook
-CTS00_PATTERN = r'^CTS[A-Z]{3}(?P<edificio>[A-Z]{3})(?P<numero>\d{3,4})(_.*)?$'
+from tests.settings import CTS00_RULE
 
 
 # Build a canonical export line per month from a few overridable fields
@@ -42,19 +40,17 @@ def build_export(*lines: list[dict]) -> pd.DataFrame:
     return pd.DataFrame([row for rows in lines for row in rows])
 
 
-# CTS00 configuration: a few Cuentas, Equivalencias and general Categorias; no excluded accounts or Reclasificaciones
+# CTS00 configuration: a few Cuentas, Equivalencias and general Categorias; no excluded accounts
 def build_config(**overrides) -> Config:
     config = Config(
         empresa='CTS00',
-        patron_edificio=CTS00_PATTERN,
-        digitos_numero=4,
+        edificio=CTS00_RULE,
         excluidas=[],
         cuentas={
             '705000': AnnualAccounts('PL', 'Revenue'),
             '629000': AnnualAccounts('PL', 'External Services'),
         },
         equivalencias={'CTS01': 'Manco', 'CTSBCNCON0012': 'CCD0012', 'CTSMADDCT075': 'DCT075'},
-        reclasificaciones=[],
         categorias={
             Combination('705000', 'S_70504', ''): 'Checkout Cleaning Services (Final cleaning)',
             Combination('629000', '629000', ''): 'Other expenses',
@@ -309,81 +305,6 @@ def test_account_without_ccaa_is_error():
     assert len(result.errors) == 1
     for text in ('706000', 'OTROS INGRESOS', 'Cuentas'):
         assert text in result.errors[0], text
-
-
-# A general reclassification changes the service of every line of its account and SAP service
-def test_general_reclassification():
-    config = build_config(reclasificaciones=[Reclassification('705000', 'S_70504', None, 'S_70505')])
-    lines = build_export(build_line(), build_line(centro_beneficio='CTSBCNBAI0034'))
-
-    result = transform(lines, config)
-
-    assert result.errors == []
-    assert [(row['servicio'], row['asset'], row['categoria']) for row in to_records(result)] == [
-        ('S_70505', 'BAI0033', 'Cleaning Services'),
-        ('S_70505', 'BAI0034', 'Cleaning Services'),
-    ]
-
-
-# A reclassification by profit centre (clean, without AT-) only changes the lines of that centre
-def test_reclassification_by_centre():
-    config = build_config(reclasificaciones=[Reclassification('705000', 'S_70504', 'CTSBCNBAI0034', 'S_70505')])
-    lines = build_export(build_line(), build_line(centro_beneficio='AT-CTSBCNBAI0034'))
-
-    result = transform(lines, config)
-
-    assert result.errors == []
-    assert [(row['servicio'], row['asset']) for row in to_records(result)] == [
-        ('S_70504', 'BAI0033'),
-        ('S_70505', 'BAI0034'),
-    ]
-
-
-# A row with centre wins over a general row of the same account and service
-def test_reclassification_by_centre_wins_over_general():
-    config = build_config(
-        reclasificaciones=[
-            Reclassification('705000', 'S_70504', None, '629000'),
-            Reclassification('705000', 'S_70504', 'CTSBCNBAI0034', 'S_70505'),
-        ],
-        categorias={**build_config().categorias, Combination('705000', '629000', ''): 'Other expenses'},
-    )
-    lines = build_export(build_line(), build_line(centro_beneficio='CTSBCNBAI0034'))
-
-    result = transform(lines, config)
-
-    assert result.errors == []
-    assert [(row['servicio'], row['asset']) for row in to_records(result)] == [
-        ('629000', 'BAI0033'),
-        ('S_70505', 'BAI0034'),
-    ]
-
-
-# Two rows of the same level for the same line: error that names the line and the target services, no choice
-def test_reclassification_conflict_is_error():
-    config = build_config(
-        reclasificaciones=[
-            Reclassification('705000', 'S_70504', 'CTSBCNBAI0033_04.01', 'S_70505'),
-            Reclassification('705000', 'S_70504', 'CTSBCNBAI0033_04.01', '629000'),
-        ],
-    )
-
-    result = transform(build_export(build_line()), config)
-
-    assert result.rows.empty
-    assert len(result.errors) == 1
-    for text in ('705000', 'S_70504', 'CTSBCNBAI0033_04.01', 'S_70505', '629000', 'Reclasificaciones'):
-        assert text in result.errors[0], text
-
-
-# A line whose account and service are in no row keeps its service, even if a row matches its service elsewhere
-def test_line_without_reclassification():
-    config = build_config(reclasificaciones=[Reclassification('629000', 'S_70504', None, 'S_70505')])
-
-    result = transform(build_export(build_line()), config)
-
-    assert result.errors == []
-    assert [row['servicio'] for row in to_records(result)] == ['S_70504']
 
 
 # An excluded account that nets 0 every month disappears, and its service needs no category

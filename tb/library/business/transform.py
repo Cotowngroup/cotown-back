@@ -11,7 +11,6 @@
 # ==============================================================================
 
 # Standard libraries
-import re
 from dataclasses import dataclass
 
 # Third-party libraries
@@ -80,18 +79,17 @@ def transform(export: pd.DataFrame, config: Config) -> TransformResult:
     # Profit centre without the AT- prefix
     lines['centro_beneficio'] = lines['centro_beneficio'].str.removeprefix(AT_PREFIX)
 
-    # Asset from the profit centre: exact equivalence, then the base (without _floor.door), then the building pattern
-    pattern = re.compile(config.patron_edificio)
+    # Asset from the profit centre: exact equivalence, then the base (without _floor.door), then the building rule
     assets = {}
     for centre in lines['centro_beneficio'].unique():
         base = centre.split('_', 1)[0]
-        match = pattern.match(centre)
+        match = config.edificio.pattern.match(centre)
         if centre in config.equivalencias:
             assets[centre] = config.equivalencias[centre]
         elif base in config.equivalencias:
             assets[centre] = config.equivalencias[base]
         elif match:
-            assets[centre] = match['edificio'] + match['numero'].zfill(config.digitos_numero)
+            assets[centre] = match['edificio'] + match['numero'].zfill(config.edificio.digits)
         else:
             accounts = ', '.join(sorted(lines.loc[lines['centro_beneficio'] == centre, 'cuenta'].unique()))
             errors.append(
@@ -99,28 +97,6 @@ def transform(export: pd.DataFrame, config: Config) -> TransformResult:
                 f'Añádelo a Equivalencias o revisa el centro en SAP.'
             )
     lines['asset'] = lines['centro_beneficio'].map(assets)
-
-    # Reclasificaciones: target services per account + SAP service + centre (None for the rows without centre)
-    targets: dict[tuple[str, str, str | None], list[str]] = {}
-    for row in config.reclasificaciones:
-        targets.setdefault((row.cuenta, row.servicio_sap, row.centro_beneficio), []).append(row.servicio_tb)
-
-    # Row level that applies to each line: its centre when a row names it, otherwise the general one
-    line_keys = list(zip(lines['cuenta'], lines['servicio'], lines['centro_beneficio'], strict=True))
-    row_keys = {key: key if key in targets else (*key[:2], None) for key in dict.fromkeys(line_keys)}
-
-    # Two rows of the same level for a line are a conflict, reported once per row key
-    for account, service, centre in dict.fromkeys(row_keys.values()):
-        services = targets.get((account, service, centre), [])
-        if len(services) > 1:
-            where = f' del centro {centre}' if centre is not None else ''
-            errors.append(
-                f'Reclasificación en conflicto: {account} {service}{where} tiene {len(services)} filas en '
-                f'Reclasificaciones ({', '.join(services)}). Deja una sola.'
-            )
-
-    # New service of each line, or its own service (key[1]) when no row applies
-    lines['servicio'] = [targets.get(row_keys[key], [key[1]])[0] for key in line_keys]
 
     # Annual-accounts grouping of each account, from Cuentas; once per account without it
     for account in lines.loc[~lines['cuenta'].isin(config.cuentas), 'cuenta'].unique():
