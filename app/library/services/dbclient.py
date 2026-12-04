@@ -113,14 +113,7 @@ class DBClient:
   # Is the SSH tunnel up? (True if there is no tunnel)
   def tunnel_up(self):
 
-    if self.tunnel is None:
-      return True
-    try:
-      self.tunnel.check_tunnels()
-      return all(self.tunnel.tunnel_is_up.values())
-    except Exception as error:
-      logger.error(error)
-      return False
+    return self.tunnel is None or self.tunnel.is_active
 
 
   # Rebuild tunnel and pool. The pool seen before taking the lock tells if
@@ -179,7 +172,12 @@ class DBClient:
     try:
       self.pool.putconn(con, close=broken)
     except Exception as error:
+      # e.g. the connection belongs to a pool discarded by reconnect()
       logger.error(error)
+      try:
+        con.close()
+      except Exception:
+        pass
 
 
   # Execute SQL command
