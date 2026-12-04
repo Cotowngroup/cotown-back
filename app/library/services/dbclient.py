@@ -2,6 +2,7 @@
 # Imports
 # #####################################
 
+import threading
 from sshtunnel import SSHTunnelForwarder
 import psycopg2
 import psycopg2.pool
@@ -37,6 +38,12 @@ class DBClient:
     self.pool = None
     self.autocommit = False
 
+    # connect() overwrites host and port with the local end of the tunnel:
+    # keep the originals to be able to open the tunnel again
+    self.sshhost = host
+    self.dbport = port
+    self.lock = threading.Lock()
+
     
   # Is closed?
   def closed(self):
@@ -55,14 +62,14 @@ class DBClient:
     if self.sshuser is not None:
       if self.sshprivatekey is not None:
         self.tunnel = SSHTunnelForwarder(
-          (self.host, 22),
+          (self.sshhost, 22),
           ssh_username=self.sshuser,
           ssh_pkey=self.sshprivatekey,
           remote_bind_address=('127.0.0.1', 5432)
         )
       else:
         self.tunnel = SSHTunnelForwarder(
-          (self.host, 22),
+          (self.sshhost, 22),
           ssh_username=self.sshuser,
           ssh_password=self.sshpassword,
           remote_bind_address=('127.0.0.1', 5432)
@@ -99,12 +106,55 @@ class DBClient:
 
     self.pool = None
     self.tunnel = None
+    self.host = self.sshhost
+    self.port = self.dbport
 
 
-  # Get a connection from the pool
+  # Is the SSH tunnel up? (True if there is no tunnel)
+  def tunnel_up(self):
+
+    if self.tunnel is None:
+      return True
+    try:
+      self.tunnel.check_tunnels()
+      return all(self.tunnel.tunnel_is_up.values())
+    except Exception as error:
+      logger.error(error)
+      return False
+
+
+  # Rebuild tunnel and pool. The pool seen before taking the lock tells if
+  # another thread has already reconnected meanwhile
+  def reconnect(self, pool):
+
+    with self.lock:
+      if self.pool is not pool:
+        return
+      logger.warning('SSH tunnel or DB connection down, reconnecting')
+      try:
+        self.disconnect()
+      except Exception as error:
+        logger.error(error)
+        self.pool = None
+        self.tunnel = None
+        self.host = self.sshhost
+        self.port = self.dbport
+      self.connect()
+
+
+  # Get a connection from the pool, reconnecting once if the tunnel or the DB is down
   def getconn(self):
 
-    con = self.pool.getconn()
+    pool = self.pool
+    if pool is None or not self.tunnel_up():
+      self.reconnect(pool)
+      pool = self.pool
+    try:
+      con = pool.getconn()
+    except psycopg2.OperationalError as error:
+      logger.error(error)
+      self.reconnect(pool)
+      con = self.pool.getconn()
     con.set_session(autocommit=self.autocommit, readonly=self.readonly)
     return con
 
