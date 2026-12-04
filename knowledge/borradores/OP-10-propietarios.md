@@ -28,7 +28,8 @@ Este capítulo explica cómo se da de alta y se mantiene un **proveedor** (propi
   - **Emite recibo, no factura**, si el propietario no emite factura por la renta.
   - **Patrones de numeración** de facturas, rectificativas y recibos, y de facturas y rectificativas LAU. Sin patrón, el documento se emite **sin número**.
   - **Texto al pie** de factura (aparece también en los contratos).
-  - **Terminal de pago (TPV)**: *Cotown*, *Vandor* o *delegado*. Es el terminal por el que se cobran con tarjeta sus rentas y garantías.
+  - **Terminal de pago (TPV)**: *Cotown*, *Vandor* o *delegado*. Es el terminal por el que se cobran con tarjeta sus rentas y, si no tiene *TPV garantía*, sus garantías.
+  - **TPV garantía**: opcional. Si se informa, las garantías se cobran por este terminal y no por el anterior (Vandor usa *Vandor garantías*).
   - **IBAN** y **código SAP** (para la contabilidad).
 - **Contactos**: al menos un **apoderado** con su documento y su **firma** escaneada. Otros contactos: administración, mantenimiento, limpieza, administración de fincas, emergencias.
 - **Documentos**: contrato de gestión, *Property Management Agreement*, acuerdo de management fee, refacturaciones, certificado de titularidad bancaria, certificado de gran tenedor, contrato.

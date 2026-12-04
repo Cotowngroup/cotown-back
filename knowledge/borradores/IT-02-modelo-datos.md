@@ -124,7 +124,7 @@ Las 37 listas de valores fijan los estados y tipos que usan las reglas de negoci
 | `Billing_type` | `mes`, `quincena`, `proporcional`, `na` | Facturación de meses incompletos. |
 | `Bill_type` | `factura`, `recibo`, `rectificativa` | Tipo de documento de cobro. |
 | `Payment_type` | `booking`, `deposito`, `servicios`, `checkin`, `checkout` | Concepto del cobro. |
-| `Pos_type` | `cotown`, `vandor`, `delegado` | Terminal de pago. |
+| `Pos_type` | `cotown`, `vandor`, `vandorgarantia`, `delegado` | Terminal de pago. |
 | `Contract_status` | `sent`, `delivered`, `completed`, `declined`, `expired`, `voided`, `pending`, `other` | Estado del contrato en DocuSign. |
 | `Incasol_type` | `pendiente`, `depositada`, `reclamada`, `devuelta` | Situación de la fianza legal. |
 

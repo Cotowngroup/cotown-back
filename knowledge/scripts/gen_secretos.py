@@ -90,9 +90,12 @@ cred('Usuario de servicio de Airflows',
       ('Usuario y contraseña (webs)', 'Llamada `login(username, password)` de `constants.js`')],
      'Oimbra', 'Cambiar la contraseña del usuario en Airflows y actualizar los tres sitios.')
 
+# Terminales Redsys: cada uno tiene REDSYS_MERCHANTCODE_, REDSYS_TERMINAL_ y REDSYS_KEY_<pos>
+REDSYS_POS = ('COTOWN', 'VANDOR', 'VANDORGARANTIA', 'DELEGADO', 'DEFAULT')
+
 w('## Pagos (Redsys)')
 w('')
-for pos in ('COTOWN', 'VANDOR', 'DELEGADO', 'DEFAULT'):
+for pos in REDSYS_POS:
   cred(f'Terminal {pos.lower()}', 'Terminal de pago con tarjeta (ver *Integraciones*).',
        f'`REDSYS_MERCHANTCODE_{pos}`, `REDSYS_TERMINAL_{pos}` en `~/app/.settings.toml`; `REDSYS_KEY_{pos}` en `~/app/.secrets.toml`.',
        [('Código de comercio', v(f'REDSYS_MERCHANTCODE_{pos}')), ('Terminal', v(f'REDSYS_TERMINAL_{pos}')),
@@ -235,8 +238,8 @@ cycle('Data warehouse (`DWDBUSER` / `DWDBPASS`)',
       'Siguiente ETL correcto y actualización programada de Power BI correcta.')
 cycle('Claves de firma de Redsys (`REDSYS_KEY_*`)',
       'Generar una clave nueva para cada terminal en el portal de administración de Redsys (Cotown o la entidad bancaria).',
-      ['`back.cotown.com`: `REDSYS_KEY_COTOWN`, `REDSYS_KEY_VANDOR`, `REDSYS_KEY_DELEGADO` y `REDSYS_KEY_DEFAULT` en '
-       '`~/app/.secrets.toml`.'],
+      ['`back.cotown.com`: ' + ', '.join(f'`REDSYS_KEY_{pos}`' for pos in REDSYS_POS[:-1])
+       + f' y `REDSYS_KEY_{REDSYS_POS[-1]}` en `~/app/.secrets.toml`.'],
       RESTART + '. Coordinar el cambio en Redsys y en el servidor en el mismo momento: entre uno y otro fallan los pagos.',
       'Un pago real de importe mínimo (o en el entorno de pruebas de Redsys) y su notificación registrada en el ERP.')
 cycle('DocuSign (`docusign.private.key` / `RSA_KEY`)',

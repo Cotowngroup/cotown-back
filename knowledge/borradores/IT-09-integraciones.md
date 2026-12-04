@@ -30,7 +30,7 @@ Las credenciales de todas las integraciones están en la configuración del serv
 | Aspecto | Detalle |
 |---|---|
 | Qué intercambia | El servicio prepara una orden de pago firmada (importe, pedido, terminal, URL de vuelta) y Redsys devuelve el resultado: autorizado o denegado, con código de autorización. |
-| Terminales | Cuatro: *cotown* (membership fee, check-in, check-out), *vandor* (contratos LAU), *delegado* (cobros que reúnen renta y servicios de emisores distintos) y uno por defecto. Cada uno con su número de comercio, terminal y clave, en la configuración (`REDSYS_*`). El terminal de cada cobro lo fija Airflows. |
+| Terminales | Cinco: *cotown* (membership fee, check-in, check-out), *vandor* (contratos LAU), *vandorgarantia* (garantías de Vandor), *delegado* (cobros que reúnen renta y servicios de emisores distintos) y uno por defecto. Cada uno con su número de comercio, terminal y clave, en la configuración (`REDSYS_*`). El terminal de cada cobro lo fija Airflows. |
 | Entornos | Producción contra `sis.redsys.es`; desarrollo contra el entorno de pruebas `sis-t.redsys.es`. |
 | Seguridad | Firma HMAC-SHA256 en ambos sentidos; la notificación se rechaza si la firma no es válida. |
 | Si falla | Si Redsys no puede notificar, reintenta; el cobro queda pendiente hasta recibir la notificación. Si el pago se deniega, el cobro sigue pendiente y el residente puede volver a intentarlo desde el portal. Una notificación repetida no tiene efecto. |

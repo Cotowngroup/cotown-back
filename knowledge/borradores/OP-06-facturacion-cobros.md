@@ -16,7 +16,7 @@ Este capítulo explica qué se factura, quién lo emite, cuándo lo hace el sist
 | **Cobro** | Importe que el cliente debe pagar. Puede liquidar una o varias facturas del mismo mes (por ejemplo, la de renta del propietario y la de servicios del prestador). |
 | **Tipo de cobro** | Membership fee, garantía, servicios (mensualidades y extras), check-in o check-out. |
 | **Medio de pago** | Cómo paga el cliente. El de sus cobros sale de su ficha (por defecto, tarjeta); en grupos, transferencia. |
-| **Terminal (TPV)** | Terminal de Redsys por el que se cobra con tarjeta: el del propietario, *Cotown*, *Vandor* o *delegado* (cuando un cobro reúne renta y servicios de emisores con terminales distintos). |
+| **Terminal (TPV)** | Terminal de Redsys por el que se cobra con tarjeta: el del propietario, *Cotown*, *Vandor*, *Vandor garantías* (garantías de Vandor) o *delegado* (cuando un cobro reúne renta y servicios de emisores con terminales distintos). |
 | **Producto** | Concepto facturable, con su tipo (renta, servicios mensuales, servicios adicionales, refacturación, fee, garantía) y su IVA. |
 | **Management fee** | Comisión de Cotown sobre cada línea que facturan los propietarios. Su porcentaje sale del recurso según la frecuencia de limpieza de la reserva; las reservas de marketplace llevan la frecuencia *marketplace*. |
 
@@ -77,7 +77,7 @@ Si la reserva no puede avanzar (por ejemplo, por una validación), el pago se gu
 
 ### Gestionar las domiciliaciones
 
-**Generar la remesa**: el informe Excel **SEPA** (*Procesos › Informes*) lista todos los cobros domiciliados **sin pagar**, en tres hojas según el terminal del cobro: *Cotown*, *Vandor* y *terceros* (delegado, los cobros por cuenta de los propietarios). Para cada cobro da el titular, el IBAN, la referencia del mandato (número de reserva), la secuencia (*RCUR*), la referencia de la orden (número de cobro), el importe y el concepto (*RENTA* y el mes, *BOOKING FEE*, *DEPOSITO*, *CHECKIN*). Con ese Excel se prepara la remesa en el banco.
+**Generar la remesa**: el informe Excel **SEPA** (*Procesos › Informes*) lista todos los cobros domiciliados **sin pagar**, en tres hojas según el terminal del cobro: *Cotown*, *Vandor* (incluye *Vandor garantías*) y *terceros* (delegado, los cobros por cuenta de los propietarios). Para cada cobro da el titular, el IBAN, la referencia del mandato (número de reserva), la secuencia (*RCUR*), la referencia de la orden (número de cobro), el importe y el concepto (*RENTA* y el mes, *BOOKING FEE*, *DEPOSITO*, *CHECKIN*). Con ese Excel se prepara la remesa en el banco.
 
 **Marcar los cobros como pagados**: una vez cargada la remesa, se informa a mano la **fecha de pago** de cada cobro domiciliado.
 

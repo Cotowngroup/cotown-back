@@ -73,7 +73,7 @@ El paso 1 (selección de tipología) existe pero no se usa: la búsqueda se hace
 
 1. El residente pulsa *Pagar* en el portal, que llama a `/pay/<cobro>`.
 2. El servicio genera un número de pedido de 12 dígitos (año, identificador del cobro y un número de secuencia) y lo guarda en el cobro.
-3. El **terminal** sale del propio cobro: *cotown* para el membership fee, el del propietario para rentas y garantías, *vandor* para los contratos LAU y *delegado* cuando un mismo cobro reúne renta y servicios de emisores con terminales distintos (ver glosario).
+3. El **terminal** sale del propio cobro: *cotown* para el membership fee, el del propietario para rentas y garantías (para las garantías, su *TPV garantía* si lo tiene: *vandorgarantia* en Vandor), *vandor* para los contratos LAU y *delegado* cuando un mismo cobro reúne renta y servicios de emisores con terminales distintos (ver glosario).
 4. El servicio firma los parámetros con la clave del terminal (HMAC-SHA256, estándar de Redsys) y el portal envía el formulario a Redsys, donde el residente paga.
 5. Redsys notifica el resultado a `/notify/<terminal>`. El servicio verifica la firma; si el pago está autorizado, guarda el código de autorización y la fecha de pago. Si el cobro ya estaba pagado, no hace nada (la notificación se puede recibir más de una vez sin efecto).
 6. Al registrarse el pago, los triggers de Airflows hacen el resto: avanzan el estado de la reserva y, en el siguiente ciclo de facturación, se emite la factura o el recibo.

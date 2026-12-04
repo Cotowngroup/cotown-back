@@ -87,7 +87,7 @@ Inventario de todos los sistemas de terceros con los que el sistema se relaciona
 | **Airflows** | Plataforma central: base de datos, aplicación del personal, inicio de sesión (Keycloak) y programación de procesos. | — | — |
 | **SAP Business ByDesign** | Contabilidad. | API | SAP obtiene del sistema clientes, facturas, cobros y management fees. (El data warehouse tiene preparada la lectura del libro mayor de SAP, pero está desactivada.) |
 | **Pipedrive** | CRM comercial. | API | El sistema envía como leads los formularios web, las conversaciones del chatbot y las solicitudes de reserva. |
-| **Redsys** | Pago con tarjeta (membership fee, garantía, mensualidades, check-in). Cuatro terminales: Cotown, Vandor, delegado y por defecto. | API | El sistema envía el pago; Redsys notifica el resultado. |
+| **Redsys** | Pago con tarjeta (membership fee, garantía, mensualidades, check-in). Cinco terminales: Cotown, Vandor, Vandor garantías, delegado y por defecto. | API | El sistema envía el pago; Redsys notifica el resultado. |
 | **DocuSign** | Firma electrónica de contratos y anexos. | API | El sistema envía los contratos; DocuSign notifica cuándo se firman. |
 | **Microsoft 365 – correo** | Envío de los emails automáticos, desde dos remitentes: Cotown y Vandor. | API (SMTP) | Salida. |
 | **Microsoft 365 – SharePoint** | Archivo de facturas y recibos en PDF por proveedor, año, mes y edificio. | API | Copia automática diaria. |
@@ -239,6 +239,7 @@ Los términos en `monoespaciado` son el nombre que tiene el concepto en el siste
 | **Factura / recibo / rectificativa** | Documentos de cobro. El propietario puede emitir recibo en lugar de factura. Una vez emitida no se modifica; se corrige con una rectificativa. |
 | **Cobro** (`Payment`) | Importe que el cliente debe pagar: membership fee, garantía, mensualidad, check-in o check-out. Se paga con tarjeta (Redsys) o por otros medios que el personal registra a mano. |
 | **TPV** | Terminal de pago de Redsys. Cada proveedor tiene asignado uno: Cotown usa el terminal *Cotown*, Vandor el terminal *Vandor* y el resto de propietarios y prestadores, el *delegado*. |
+| **TPV garantía** | Terminal propio para las garantías, opcional en cada proveedor. Si lo tiene, sus garantías se cobran por él y no por su TPV: Vandor cobra las suyas por *Vandor garantías*. |
 | **TPV delegado** | Terminal que se usa cuando un mismo cobro mensual reúne la renta de un propietario y los servicios de otro prestador con TPV distinto. También es el terminal por defecto, y sus cobros domiciliados forman la remesa SEPA por cuenta de terceros. |
 | **Management fee** | Comisión de gestión de Cotown sobre lo que facturan los propietarios. Su porcentaje depende del recurso y de la frecuencia de limpieza contratada. |
 | **IPC** | Índice de precios al consumo. Se usa para actualizar anualmente la renta de los contratos de larga duración y para calcular la renta máxima en régimen limitado. |

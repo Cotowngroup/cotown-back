@@ -25,7 +25,7 @@ FROM "Billing"."Payment" p
 WHERE p."Payment_method_id" = 2
   AND p."Payment_date" IS NULL 
   AND p."Booking_id" IS NOT NULL
-  AND p."Pos" = 'vandor'
+  AND p."Pos" IN ('vandor', 'vandorgarantia')
 
 UNION
 
@@ -56,6 +56,6 @@ FROM "Billing"."Payment" p
 WHERE p."Payment_method_id" = 2
   AND p."Payment_date" IS NULL 
   AND p."Booking_group_id" IS NOT NULL
-  AND p."Pos" = 'vandor'
+  AND p."Pos" IN ('vandor', 'vandorgarantia')
 
 ORDER BY 1;

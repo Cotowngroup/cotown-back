@@ -89,7 +89,7 @@ BEGIN
       IF NEW."Deposit" > 0 AND COALESCE(NEW."Deposit_actual", 0) = 0
         AND NEW."Status" IN ('documentacionok', 'firmacontrato') THEN
         SELECT "Payment_method_id" INTO payment_method_id FROM "Customer"."Customer" WHERE id = NEW."Customer_id";
-        SELECT p."Pos" INTO pos FROM "Resource"."Resource" r LEFT JOIN "Provider"."Provider" p ON p.id = r."Owner_id" WHERE r.id = NEW."Resource_id";
+        SELECT COALESCE(p."Deposit_pos", p."Pos") INTO pos FROM "Resource"."Resource" r LEFT JOIN "Provider"."Provider" p ON p.id = r."Owner_id" WHERE r.id = NEW."Resource_id";
         INSERT
           INTO "Billing"."Payment"("Payment_method_id", "Pos", "Customer_id", "Booking_id", "Amount", "Issued_date", "Concept", "Payment_type" )
           VALUES (COALESCE(payment_method_id, 1), pos, NEW."Customer_id", NEW.id, NEW."Deposit", CURRENT_DATE, 'Garantía', 'deposito');
@@ -236,7 +236,7 @@ BEGIN
     IF NEW."Deposit" > 0 AND NEW."Deposit_actual" IS NULL THEN
       DELETE FROM "Billing"."Payment" WHERE "Booking_id" = NEW."id" AND "Payment_date" IS NULL and "Payment_type" = 'deposito' ;
       IF NEW."Deposit" > 0 AND NEW."Deposit_actual" IS NULL THEN
-        SELECT p."Pos" INTO pos FROM "Resource"."Resource" r LEFT JOIN "Provider"."Provider" p ON p.id = r."Owner_id" WHERE r.id = NEW."Resource_id";
+        SELECT COALESCE(p."Deposit_pos", p."Pos") INTO pos FROM "Resource"."Resource" r LEFT JOIN "Provider"."Provider" p ON p.id = r."Owner_id" WHERE r.id = NEW."Resource_id";
         INSERT
           INTO "Billing"."Payment" ("Payment_method_id", "Pos", "Customer_id", "Booking_id", "Amount", "Issued_date", "Concept", "Payment_type" ) 
           VALUES (COALESCE(payment_method_id, 1), pos, NEW."Customer_id", NEW.id, NEW."Deposit", CURRENT_DATE, 'Garantía', 'deposito');
