@@ -1,0 +1,41 @@
+[project]
+name = "etl"
+version = "0.1.0"
+description = "ETL de Cotown: de Core al DW (silver y gold)"
+requires-python = ">=3.12"
+dependencies = [
+    "dynaconf>=3.2",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "psycopg2>=2.9",
+    "sshtunnel>=0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:asyncio"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# The ETL predates the house rules (2-space indentation): only the new modules and the tests follow them
+extend-exclude = ["etl.py", "sap.py", "tb", "library/services", "library/business/beds.py", "library/business/constants.py", "library/business/forecast.py", "library/business/history.py", "library/business/income.py", "library/business/load.py", "library/business/occupancy.py"]
+
+[tool.ruff.format]
+quote-style = "single"
+skip-magic-trailing-comma = false
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "Q", "UP", "B", "C4", "SIM"]
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+multiline-quotes = "single"
+docstring-quotes = "single"

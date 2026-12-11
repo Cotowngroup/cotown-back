@@ -83,7 +83,8 @@ CREATE TABLE gold.owner (
   "type" varchar NOT NULL,
   "name" varchar NOT NULL,
   "order" int8 NOT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT owner_pk PRIMARY KEY ("id")
 );
 
@@ -91,7 +92,8 @@ CONSTRAINT owner_pk PRIMARY KEY ("id")
 CREATE TABLE gold.product (
   "id" varchar NOT NULL,
   "type" varchar NOT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT product_pk PRIMARY KEY ("id")
 );
 
@@ -100,7 +102,8 @@ CREATE TABLE gold.location (
   "id" varchar NOT NULL,
   "province" varchar NOT NULL,
   "country" varchar NOT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT location_pk PRIMARY KEY ("id")
 );
 
@@ -108,7 +111,8 @@ CONSTRAINT location_pk PRIMARY KEY ("id")
 CREATE TABLE gold.flat_type (
   "id" varchar NOT NULL,
   "name" varchar NOT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT flat_type_pk PRIMARY KEY ("id")
 );
 
@@ -118,7 +122,8 @@ CREATE TABLE gold.place_type (
   "group" varchar NOT NULL,
   "name" varchar NOT NULL,
   "order" int4 NOT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT place_type_pk PRIMARY KEY ("id")
 );
 
@@ -131,7 +136,8 @@ CREATE TABLE gold.building (
   "lat" numeric DEFAULT NULL,
   "lon" numeric DEFAULT NULL,
   "start_date" date DEFAULT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT building_pk PRIMARY KEY ("id")
 );
 
@@ -148,7 +154,8 @@ CREATE TABLE gold.building_value (
 	"eco_rent_update" numeric(10, 2) NULL,
 	"eco_refinance" numeric(10, 2) NULL,
 	"rics_valuation" numeric(10, 2) NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT building_value_pk PRIMARY KEY ("id")
 );
 
@@ -187,7 +194,8 @@ CREATE TABLE gold.resource (
   "max_utility" numeric(8,2) DEFAULT NULL,
   "hoa" bool DEFAULT NULL,
   "lau_applicable" bool DEFAULT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT resource_pk PRIMARY KEY ("id"),
 CONSTRAINT resource_owner_fk FOREIGN KEY ("owner") REFERENCES gold.owner("id"),
 CONSTRAINT resource_location_fk FOREIGN KEY ("location") REFERENCES gold.location("id")
@@ -214,7 +222,8 @@ CREATE TABLE gold.resource_history (
   "val_current" numeric DEFAULT NULL,     -- Current status valuation
   "val_residential" numeric DEFAULT NULL, -- Residential valuation
   "val_cosharing" numeric DEFAULT NULL,   -- Cosharing valuation
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                    -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT resource_history_pk PRIMARY KEY ("id"),
 CONSTRAINT resource_history_resource_fk FOREIGN KEY ("resource") REFERENCES gold.resource("id")
 );
@@ -237,7 +246,8 @@ CREATE TABLE gold.beds (
   "val_residential" numeric DEFAULT NULL,
   "val_cosharing" numeric DEFAULT NULL,
   "limit_type" varchar DEFAULT NULL,    -- Libre, LAU, Indice...
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT beds_pk PRIMARY KEY ("id"),
 CONSTRAINT beds_resource_fk FOREIGN KEY ("resource") REFERENCES gold.resource("id")
 );
@@ -257,7 +267,8 @@ CREATE TABLE gold.occupancy (
   "stay_length" varchar NULL,           -- LONG, MEDIUM, SHORT, GROUP
   "book_type" varchar DEFAULT NULL,     -- Libre, Limitado, Recreativo...
   "limit_type" varchar DEFAULT NULL,    -- Libre, LAU, Indice...
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT occupancy_pk PRIMARY KEY ("id"),
 CONSTRAINT occupancy_resource_fk FOREIGN KEY ("resource") REFERENCES gold.resource("id")
 );
@@ -283,7 +294,8 @@ CREATE TABLE gold.income (
   "stay_length" varchar NULL,           -- LONG, MEDIUM, SHORT, GROUP
   "book_type" varchar DEFAULT NULL,
   "limit_type" varchar DEFAULT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
 CONSTRAINT income_pk PRIMARY KEY ("id")
 );
 
@@ -332,7 +344,8 @@ CREATE TABLE gold.booking (
   "incasol_deposit" numeric(8,2) DEFAULT NULL,
   "incasol_type" varchar DEFAULT NULL,
   "limit_type" varchar DEFAULT NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
   CONSTRAINT booking_pk PRIMARY KEY ("id")
 );
 
@@ -346,7 +359,9 @@ CREATE TABLE gold.marketplace (
   "date_to" date NULL,
   "count" int8 NOT NULL,
   "cost" numeric NULL,
-  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  "hash" varchar NULL,                  -- md5 of the business columns, set by the publication (ADR 0002)
+  "ts" timestamp NULL DEFAULT CURRENT_TIMESTAMP, -- Last time the row changed
+  CONSTRAINT marketplace_pk PRIMARY KEY ("id")
 );
 
 -- -------------------------------------
@@ -384,3 +399,27 @@ CREATE TABLE IF NOT EXISTS gold.tb (
 CREATE INDEX IF NOT EXISTS tb_empresa_mes_idx ON gold.tb ("empresa", "mes");
 CREATE INDEX IF NOT EXISTS tb_upload_idx ON gold.tb ("tb_upload_id");
 CREATE INDEX IF NOT EXISTS tb_date_idx ON gold.tb ("date");
+
+
+-- -------------------------------------
+-- Silver
+-- -------------------------------------
+
+-- Silver is the staging of gold (ADR 0002): the ETL loads it whole and the publication merges it into gold.
+-- One UNLOGGED table per published table of gold (the ones with a hash column), with its columns but without ts,
+-- hash, keys or NOT NULL.
+DROP SCHEMA IF EXISTS silver CASCADE;
+CREATE SCHEMA silver;
+
+DO $$
+DECLARE
+  t text;
+  cols text;
+BEGIN
+  FOR t IN SELECT table_name FROM information_schema.columns WHERE table_schema = 'gold' AND column_name = 'hash' LOOP
+    SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) INTO cols
+    FROM information_schema.columns
+    WHERE table_schema = 'gold' AND table_name = t AND column_name NOT IN ('ts', 'hash');
+    EXECUTE format('CREATE UNLOGGED TABLE silver.%I AS SELECT %s FROM gold.%I WITH NO DATA', t, cols, t);
+  END LOOP;
+END $$;

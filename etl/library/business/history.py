@@ -11,10 +11,11 @@ logger = logging.getLogger('COTOWN')
 
 # Custom includes
 from library.business.constants import START_DATE, END_DATE
+from library.business.ids import stable_id
 
 
 # ###################################################
-# Calculate resource history
+# Calculate resource history: True if csv/history_real.csv was written
 # ###################################################
 
 def history(dbClient):
@@ -50,7 +51,7 @@ def history(dbClient):
 
 
   # Get status
-  def status(row, avail_grouped):
+  def status(row, avail_grouped, out_grouped):
 
     # Status type
     def default_type(resource_type):
@@ -70,9 +71,10 @@ def history(dbClient):
     if date < row['Start_date']:
       return 'OUT'
 
-    # Resource not existent
-    if row['Date_from'] and row['Date_to']:
-      if row['Date_from'] <= date <= row['Date_to']:
+    # Resource not existent: date in any of its leaves
+    if row['resource'] in out_grouped.groups:
+      for _, r in out_grouped.get_group(row['resource']).iterrows():
+        if r['Date_from'] <= date <= r['Date_to']:
           return 'OUT'
 
     # No unavailabilities
@@ -139,6 +141,12 @@ def history(dbClient):
       END AS "units"
     FROM "Resource"."Resource" r
       INNER JOIN "Building"."Building" b ON b.id = r."Building_id"
+      -- Same joins as sql/resource.sql: only resources that are in gold.resource get history
+      INNER JOIN "Provider"."Provider" p ON p.id = r."Owner_id"
+      INNER JOIN "Auxiliar"."Segment" s ON s.id = b."Segment_id"
+      INNER JOIN "Geo"."District" d ON d.id = b."District_id"
+      INNER JOIN "Geo"."Location" l ON l.id = d."Location_id"
+      INNER JOIN "Resource"."Resource_flat_type" rft ON rft.id = r."Flat_type_id"
       LEFT JOIN "Resource"."Resource_availability" ra ON (r.id = ra."Resource_id" OR r."Room_id" = ra."Resource_id") AND ra."Status_id" = 5 
     ORDER BY 1
   '''
@@ -150,9 +158,13 @@ def history(dbClient):
     logger.error(e)
     con.rollback()
     dbClient.putconn(con)
-    return None
+    return False
   finally:
     cur.close()
+
+  # A resource with several leaves comes once per leave: one row per resource, its leaves apart
+  out_grouped = df_res[['resource', 'Date_from', 'Date_to']].dropna().groupby('resource')
+  df_res = df_res.drop(columns=['Date_from', 'Date_to']).drop_duplicates('resource')
   logger.info('- Resources retrieved')
 
   # Valuations
@@ -175,7 +187,7 @@ def history(dbClient):
     logger.error(e)
     con.rollback()
     dbClient.putconn(con)
-    return None
+    return False
   finally:
     cur.close()
   df_val_by_resource = df_values.groupby('resource')
@@ -215,7 +227,7 @@ def history(dbClient):
     logger.error(e)
     con.rollback()
     dbClient.putconn(con)
-    return None
+    return False
   finally:
     cur.close()
   df_avail_by_flat = df_avail.groupby('id')
@@ -230,7 +242,7 @@ def history(dbClient):
   df = pd.merge(df_res, df_dates, on='key').drop('key', axis=1)
 
   # Status
-  df['status'] = df.apply(lambda row: status(row, df_avail_by_flat), axis=1)
+  df['status'] = df.apply(lambda row: status(row, df_avail_by_flat, out_grouped), axis=1)
   logger.info('- Status calculated')
 
   # Valuation
@@ -239,10 +251,10 @@ def history(dbClient):
 
   # Index
   df['data_type'] = 'Real'
-  df['id'] = (df.index + 1).astype(str).str.zfill(6)
-  df['id'] = 'HIS' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'HIS', ['resource', 'date'])
 
   # To CSV
   df.to_csv('csv/history_real.csv', index=False, sep=',', encoding='utf-8', columns=['id', 'data_type', 'resource', 'date', 'status', 'area', 'area_woc', 'units', 'rooms', 'beds', 'val_current','val_residential','val_cosharing'])
   logger.info('- History saved')
   dbClient.putconn(con)
+  return True

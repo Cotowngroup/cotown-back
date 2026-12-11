@@ -14,6 +14,7 @@ logger = logging.getLogger('COTOWN')
 # Custom includes
 from library.business.beds import beds_real_calc
 from library.business.constants import START_DATE, END_DATE
+from library.business.ids import stable_id
 
 
 # ###################################################
@@ -152,8 +153,7 @@ def occupancy_real_calc(dbClient):
 
   # Index
   df = df.reset_index(drop=True)
-  df['id'] = (df.index + 1).astype(str).str.zfill(7)
-  df['id'] = 'ORE' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'ORE', ['resource', 'date', 'booking'])
   logger.info('- Occupied and sold nights calculated')
   dbClient.putconn(con)
   return df
@@ -238,8 +238,7 @@ def occupancy_forecast_calc(dbClient):
 
   # Index
   df = df.reset_index(drop=True)
-  df['id'] = (df.index + 1).astype(str).str.zfill(6)
-  df['id'] = 'OFO' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'OFO', ['resource', 'date', 'stay_length'])
   logger.info('- Occupied and sold nights calculated')
   dbClient.putconn(con)
   return df
@@ -332,11 +331,9 @@ def occupancy_stabilised_calc(dbClient):
 
   # Indexes
   df_sta = df_sta.reset_index(drop=True)
-  df_sta['id'] = (df_sta.index + 1).astype(str).str.zfill(6)
-  df_sta['id'] = 'OSA' + df_sta['id'].astype(str)
+  df_sta['id'] = stable_id(df_sta, 'OSA', ['resource', 'date'])
   df_stc = df_stc.reset_index(drop=True)
-  df_stc['id'] = (df_stc.index + 1).astype(str).str.zfill(6)
-  df_stc['id'] = 'OSC' + df_stc['id'].astype(str)
+  df_stc['id'] = stable_id(df_stc, 'OSC', ['resource', 'date'])
   logger.info('- Occupied and sold nights calculated')
   dbClient.putconn(con)
   return pd.concat([df_sta, df_stc], ignore_index=True)

@@ -135,32 +135,61 @@ def insert_batch(con, sql, batch):
 
 
 # ###################################################
-# Load entity
+# Load entity: True if every row of the query entered the table
 # ###################################################
 
-def load(dbOrigin, dbDestination, table, query):
+def load(dbOrigin, dbDestination, table, query, schema='gold', resources_schema=None):
 
   # Log
   logger.info('Loading ' + query + '...')
 
-  # Get data
-  data = get_data(dbOrigin, query)
-  if data is None or data.empty:
-    return
+  # Get data; a source that cannot be read is a failed load
+  try:
+    data = get_data(dbOrigin, query)
+  except Exception as error:
+    logger.error(error)
+    data = None
+  if data is None:
+    logger.error('No se ha podido leer %s', query)
+    return False
+  if data.empty:
+    return True
 
   # Get connection (autocommit must be off for SAVEPOINT support)
-  con = dbDestination.getconn()
+  try:
+    con = dbDestination.getconn()
+  except Exception as error:
+    logger.error(error)
+    return False
   con.autocommit = False
 
   try:
     # Get table columns
-    sql = 'SELECT * FROM gold.' + table + ' LIMIT 0;'
+    sql = f'SELECT * FROM {schema}.{table} LIMIT 0;'
     cur = dbDestination.execute(con, sql)
     columns = [desc[0] for desc in cur.description if desc[0] != 'ts']
     cur.close()
 
     # Get data columns
     data.columns = [col.lower() for col in data.columns]
+
+    # Rows of resources not in <resources_schema>.resource (old codes of a static CSV) are dropped, and logged
+    if resources_schema:
+      cur = dbDestination.execute(con, f'SELECT id FROM {resources_schema}.resource')
+      known = {row[0] for row in cur.fetchall()}
+      cur.close()
+      unknown = ~data['resource'].isin(known)
+      if unknown.any():
+        resources = sorted(data.loc[unknown, 'resource'].unique())
+        logger.warning(
+          '%s: se descartan %s filas de %s recursos que no están en %s.resource: %s',
+          query,
+          int(unknown.sum()),
+          len(resources),
+          resources_schema,
+          resources,
+        )
+        data = data[~unknown]
     data = data.reindex(columns=columns)
     data = data.astype(object).where(pd.notnull(data), None)
 
@@ -172,7 +201,7 @@ def load(dbOrigin, dbDestination, table, query):
 
     # Insert sentence
     fields = ','.join(f'"{c}"' for c in columns)
-    sql = f'INSERT INTO gold.{table} ({fields}) VALUES %s'
+    sql = f'INSERT INTO {schema}.{table} ({fields}) VALUES %s'
 
     # Loop thru all rows in batches
     total = 0
@@ -198,11 +227,15 @@ def load(dbOrigin, dbDestination, table, query):
     # Commit
     con.commit()
     logger.info(f'Loaded {total} record(s) ok, skipped {skipped}')
+    if skipped:
+      logger.error('%s: %s filas no han entrado en %s.%s', query, skipped, schema, table)
+    return skipped == 0
 
   except Exception as error:
     logger.error(error)
     con.rollback()
     logger.info('No data has been loaded\n')
+    return False
 
   finally:
     dbDestination.putconn(con)

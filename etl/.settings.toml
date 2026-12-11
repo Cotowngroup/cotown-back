@@ -17,5 +17,11 @@ DWDBHOST='localhost'
 DWDBUSER='cotown'
 DWDBNAME='dw'
 
+# Largest share of its gold rows a silver table may lose before the publication is aborted (ADR 0002)
+PUBLISH_MAX_DROP=0.05
+
+# Rows a table may always lose without counting as a drop, so small dimensions can have legitimate deletes (ADR 0002)
+PUBLISH_MIN_DROP_ROWS=50
+
 # SAP: credentials of the test script sap.py
 SAPUSER = 'LORUMDESARROLLO'

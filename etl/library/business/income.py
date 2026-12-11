@@ -13,6 +13,7 @@ logger = logging.getLogger('COTOWN')
 # Custom includes
 from library.business.beds import beds_real_calc
 from library.business.constants import START_DATE, END_DATE
+from library.business.ids import stable_id
 
 
 # ###################################################
@@ -122,8 +123,7 @@ def income_forecast_calc(dbClient):
 
   # Index
   df = df.reset_index(drop=True)
-  df['id'] = (df.index + 1).astype(str).str.zfill(6)
-  df['id'] = 'IFO' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'IFO', ['resource', 'date', 'product', 'stay_length'])
   logger.info('- Income calculated')
   dbClient.putconn(con)
   return df
@@ -283,20 +283,16 @@ def income_stabilised_calc(dbClient):
 
   # Indexes
   df_ina = df_ina.reset_index(drop=True)
-  df_ina['id'] = (df_ina.index + 1).astype(str).str.zfill(6)
-  df_ina['id'] = 'ISA' + df_ina['id'].astype(str)
+  df_ina['id'] = stable_id(df_ina, 'ISA', ['resource', 'date', 'product'])
 
   df_inc = df_inc.reset_index(drop=True)
-  df_inc['id'] = (df_inc.index + 1).astype(str).str.zfill(6)
-  df_inc['id'] = 'ISC' + df_inc['id'].astype(str)
+  df_inc['id'] = stable_id(df_inc, 'ISC', ['resource', 'date', 'product'])
 
   df_mpa = df_mpa.reset_index(drop=True)
-  df_mpa['id'] = (df_mpa.index + 1).astype(str).str.zfill(6)
-  df_mpa['id'] = 'MPA' + df_mpa['id'].astype(str)
+  df_mpa['id'] = stable_id(df_mpa, 'MPA', ['resource', 'date', 'product'])
 
   df_mpc = df_mpc.reset_index(drop=True)
-  df_mpc['id'] = (df_mpc.index + 1).astype(str).str.zfill(6)
-  df_mpc['id'] = 'MPC' + df_mpc['id'].astype(str)
+  df_mpc['id'] = stable_id(df_mpc, 'MPC', ['resource', 'date', 'product'])
 
   logger.info('- Income calculated')
   dbClient.putconn(con)

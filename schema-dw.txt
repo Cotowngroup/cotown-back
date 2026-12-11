@@ -26,14 +26,16 @@ Fields:
 - "type": VARCHAR, NOT NULL, "Tipo de propietario: 'Vandor' (el propietario principal, CIF A88445762) o 'Third party' (propietarios terceros, a los que Cotown cobra management fee)."
 - "name": VARCHAR, NOT NULL, "Nombre o razón social del propietario."
 - "order": INT8, NOT NULL, "Orden de presentación: 1 para Vandor, 2 para terceros."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.owner y solo se reescriben las filas que cambian."
 
 Table: "gold"."product"
 Description: "Dimensión de productos facturables: una fila por producto del catálogo de facturación de Airflows (Billing.Product), más el producto ficticio 'Management fee'. Se cruza con gold.income.product."
 Fields:
 - "id": VARCHAR, PK, "Nombre del producto en inglés (Product.Name_en), p. ej. 'Monthly rent', 'Monthly services', 'Membership fee', 'Check-out cleaning services', 'Management fee'. Es el valor de gold.income.product."
 - "type": VARCHAR, NOT NULL, "Tipo de producto en inglés (Product_type.Name_en), p. ej. renta, servicios o fees; 'Fee' para 'Management fee'."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.product y solo se reescriben las filas que cambian."
 
 Table: "gold"."location"
 Description: "Dimensión de localidades: una fila por localidad de Airflows (Geo.Location) con su provincia y país. Se cruza con gold.resource.location."
@@ -41,14 +43,16 @@ Fields:
 - "id": VARCHAR, PK, "Nombre de la localidad en inglés (Location.Name_en). Es el valor de gold.resource.location."
 - "province": VARCHAR, NOT NULL, "Nombre de la provincia."
 - "country": VARCHAR, NOT NULL, "Nombre del país en inglés."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.location y solo se reescriben las filas que cambian."
 
 Table: "gold"."flat_type"
 Description: "Dimensión de tipologías de piso de Airflows (Resource.Resource_flat_type). Se cruza con gold.resource.flat_type."
 Fields:
 - "id": VARCHAR, PK, "Código de la tipología de piso. Es el valor de gold.resource.flat_type (los locales, parkings y trasteros usan RETAIL, PARKING y STORAGE, que no están en esta tabla)."
 - "name": VARCHAR, NOT NULL, "Nombre de la tipología en inglés."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.flat_type y solo se reescriben las filas que cambian."
 
 Table: "gold"."place_type"
 Description: "Dimensión de tipologías de plaza o habitación de Airflows (Resource.Resource_place_type), más la fila ficticia FLAT para pisos completos. Se cruza con gold.resource.place_type."
@@ -57,7 +61,8 @@ Fields:
 - "group": VARCHAR, NOT NULL, "Grupo de tipología: 'Flat' (piso privado), 'Single' (individual, códigos que empiezan por I), 'DSU' (doble de uso individual, códigos DUI...) o 'Double' (el resto)."
 - "name": VARCHAR, NOT NULL, "Nombre de la tipología en inglés ('Private apartment' para FLAT)."
 - "order": INT4, NOT NULL, "Orden de presentación del grupo: 1 Flat, 2 Single, 3 Double, 4 DSU."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.place_type y solo se reescriben las filas que cambian."
 
 Table: "gold"."building"
 Description: "Dimensión de edificios: una fila por edificio de Airflows (Building.Building). Se cruza con gold.resource.building y gold.building_value.building_id."
@@ -69,7 +74,8 @@ Fields:
 - "lat": NUMERIC, NULL, "Latitud."
 - "lon": NUMERIC, NULL, "Longitud."
 - "start_date": DATE, NULL, "Fecha de inicio de explotación o compra del edificio. Antes de esta fecha sus recursos no tienen camas y su situación en resource_history es OUT."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.building y solo se reescriben las filas que cambian."
 
 Table: "gold"."building_value"
 Description: "Hechos de valoración de edificios: una fila por tasación de un edificio (Building.Building_value de Airflows), con varios importes según el método. Se cruza con gold.building por building_id. Importes en euros."
@@ -85,7 +91,8 @@ Fields:
 - "eco_rent_update": NUMERIC(10,2), NULL, "Tasación ECO con actualización de rentas, en euros."
 - "eco_refinance": NUMERIC(10,2), NULL, "Tasación ECO residencial (refinanciación), en euros."
 - "rics_valuation": NUMERIC(10,2), NULL, "Valoración RICS, en euros."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.building_value y solo se reescriben las filas que cambian."
 
 Table: "gold"."resource"
 Description: "Dimensión principal de recursos: una fila por recurso de Airflows (piso, habitación, plaza, local, parking, trastero) y además una fila por edificio (type='building', id = código del edificio), que usan los escenarios cargados a nivel de edificio. El código es jerárquico: los 6 primeros caracteres son el edificio y los 12 primeros el piso (p. ej. AMG026.01.01.H01). Todas las tablas de hechos apuntan aquí por su columna resource. Ojo: beds, rooms y area no son sumables entre niveles (un piso y sus habitaciones cuentan las mismas camas); filtra por type antes de sumar."
@@ -123,7 +130,8 @@ Fields:
 - "max_utility": NUMERIC(8,2), NULL, "Importe máximo de consumos (suministros), en euros al mes."
 - "hoa": BOOLEAN, NULL, "Si se repercuten los gastos al inquilino (campo HOA de Airflows, 'Repercutir gastos')."
 - "lau_applicable": BOOLEAN, NULL, "Si al recurso le aplica la LAU."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.resource y solo se reescriben las filas que cambian."
 
 Table: "gold"."resource_history"
 Description: "Hechos de histórico de activos: una fila por recurso (todos los tipos: pisos, habitaciones, plazas, locales, parkings, trasteros) y mes, de enero de 2024 a diciembre de 2030 (date = día 1 del mes), calculada por el ETL desde Airflows. Da la situación del recurso ese mes y sus unidades, superficie, habitaciones, camas y valoración vigente. Las magnitudes se reparten para que sean sumables: superficie y unidades solo en pisos y otros recursos no habitables, habitaciones en habitaciones (o pisos sin habitaciones) y camas en recursos hoja. Se cruza con gold.resource por resource y con gold.date por date."
@@ -141,7 +149,8 @@ Fields:
 - "val_current": NUMERIC, NULL, "Valoración vigente según su situación, en euros: post-capex si está en COSHARING, pre-capex vacío si está en PRECAPEX o CAPEX, pre-capex renta antigua en el resto. Sale de la valoración del recurso más reciente a esa fecha (o la más antigua si no hay ninguna anterior); 0 si no tiene valoración."
 - "val_residential": NUMERIC, NULL, "Valor residencial (Resource_value.Post_capex_residential), en euros."
 - "val_cosharing": NUMERIC, NULL, "Valor cosharing convertido (Resource_value.Post_capex), en euros."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.resource_history y solo se reescriben las filas que cambian."
 
 Table: "gold"."beds"
 Description: "Hechos de capacidad: una fila por recurso, mes y tipo de dato (date = día 1 del mes). Real: recursos hoja (plaza, habitación sin plazas o piso sin habitaciones) de 2024 a 2030, con 0 o 1 cama según los bloqueos de disponibilidad del recurso, su habitación o su piso; se omiten los meses sin cama potencial. Forecast: camas previstas por piso (Activos > Forecast de Airflows, desde 2025) y, para 2024, por edificio desde los Excel 'Forecast...' (resource = código de edificio). Business Plan: foto fija de las camas reales tomada al vaciar el parámetro COPY_STABILISED. Las cama-noches (available, convertible) se dividen entre las de ocupación (gold.occupancy) para obtener tasas. Se cruza con gold.resource por resource."
@@ -161,7 +170,8 @@ Fields:
 - "val_residential": NUMERIC, NULL, "Valoración residencial; el ETL la carga siempre a 0."
 - "val_cosharing": NUMERIC, NULL, "Valoración cosharing; el ETL la carga siempre a 0."
 - "limit_type": VARCHAR, NULL, "Tipo de limitación de renta del recurso: libre, lau o indice; 'libre' en forecast; NULL en el forecast de los Excel."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.beds y solo se reescriben las filas que cambian."
 
 Table: "gold"."occupancy"
 Description: "Hechos de ocupación en cama-noches. Real: una fila por reserva, recurso hoja y mes (date = día 1 del mes) a partir del detalle de ocupación de Airflows (reservas B2C y residentes de grupos B2B, sin las pendientes de pago), de 2024 a 2030; las reservas no firmes (confirmadas sin contrato y grupos bloqueados) van en occupied_t y sold_t, no en occupied y sold. Forecast y escenarios: una fila por recurso, mes y duración de estancia, calculada como camas x % ocupación x días. La tasa de ocupación se obtiene dividiendo entre las cama-noches de gold.beds. Se cruza con gold.resource por resource y con gold.date por date."
@@ -178,7 +188,8 @@ Fields:
 - "stay_length": VARCHAR, NULL, "Duración de la estancia: SHORT (menos de 3 meses), MEDIUM (3 a 6), LONG (7 o más), GROUP (reserva de grupo B2B); vacío en stabilised y Business Plan. Se calcula con el componente de meses de AGE(date_to, date_from), sin contar los años."
 - "book_type": VARCHAR, NULL, "Tipo de reserva: libre, limitado o recreativo ('libre' por defecto); NULL en el forecast de los Excel."
 - "limit_type": VARCHAR, NULL, "Tipo de limitación de renta del recurso: libre, lau o indice; NULL en el forecast de los Excel."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.occupancy y solo se reescriben las filas que cambian."
 
 Table: "gold"."income"
 Description: "Hechos de ingresos, en euros sin IVA. Real: una fila por línea de factura emitida desde 2024 (B2C, B2B y LAU y otros), con date = fecha de emisión; excluye los recibos de garantía. OTB/Tentative: una fila por mensualidad (renta o servicios) aún no facturada de reservas vivas, desde el mes actual, y por concepto extra pendiente; los contratos LAU y otros se proyectan mes a mes hasta 2030. Management fee: el porcentaje que cobra Cotown sobre lo facturado o previsto a propietarios terceros. Escenarios (Forecast, Budget, UW, Stabilised, MPR, Business Plan): una fila por recurso, mes y concepto, con date = día 1 del mes. Filtra siempre por data_type para no mezclar escenarios. Se cruza con gold.resource por resource, gold.product por product y gold.date por date; booking lleva prefijo de negocio."
@@ -201,7 +212,8 @@ Fields:
 - "stay_length": VARCHAR, NULL, "Duración: SHORT, MEDIUM, LONG o GROUP en B2C y B2B; LTNC, LTC, FTC (contratos LAU sin fin, con fin estimado o con fecha fija), PARKING, COWORKING o RETAIL en LAU y otros; RETAIL en Budget y UW; vacío en conceptos no de renta de forecast y en stabilised."
 - "book_type": VARCHAR, NULL, "Tipo de reserva: libre, limitado o recreativo ('libre' por defecto); NULL en escenarios."
 - "limit_type": VARCHAR, NULL, "Tipo de limitación de renta de la reserva: libre, lau o indice ('libre' por defecto); NULL en escenarios."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.income y solo se reescriben las filas que cambian."
 
 Table: "gold"."booking"
 Description: "Hechos de reservas B2C: una fila por reserva individual de Airflows (Booking.Booking), en cualquier estado (incluidas solicitudes, descartadas y canceladas; filtra por status), con datos del cliente, comerciales, fechas e importes. Las reservas de grupo B2B no están aquí. Se cruza con gold.resource por resource, con gold.income por income.booking = 'C' || id y con gold.marketplace por marketplace.booking = 'C' || id."
@@ -249,12 +261,13 @@ Fields:
 - "incasol_deposit": NUMERIC(8,2), NULL, "Fianza legal depositada en el INCASÒL, en euros."
 - "incasol_type": VARCHAR, NULL, "Estado de la fianza INCASÒL: pendiente, depositada, reclamada o devuelta."
 - "limit_type": VARCHAR, NULL, "Tipo de limitación de renta: libre, lau o indice ('libre' por defecto)."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.booking y solo se reescriben las filas que cambian."
 
 Table: "gold"."marketplace"
-Description: "Hechos de coste de marketplaces: una fila por factura de un marketplace (Provider.Agent_bills) y reserva B2C de ese marketplace confirmada dentro del periodo de la factura. El importe de la factura se reparte a partes iguales entre esas reservas (cost). Se cruza con gold.booking por booking = 'C' || gold.booking.id. No tiene clave primaria declarada."
+Description: "Hechos de coste de marketplaces: una fila por factura de un marketplace (Provider.Agent_bills) y reserva B2C de ese marketplace confirmada dentro del periodo de la factura. El importe de la factura se reparte a partes iguales entre esas reservas (cost). Se cruza con gold.booking por booking = 'C' || gold.booking.id."
 Fields:
-- "id": VARCHAR, NOT NULL, "Identificador: id de la reserva, guion e id de la factura del marketplace."
+- "id": VARCHAR, PK, "Identificador: id de la reserva, guion e id de la factura del marketplace."
 - "booking": VARCHAR, NOT NULL, "Reserva con prefijo: 'C' + gold.booking.id."
 - "marketplace": VARCHAR, NULL, "Nombre del marketplace (Provider.Agent.Name), igual que gold.booking.agent e income.marketplace."
 - "amount": NUMERIC, NULL, "Importe total de la factura del marketplace, en euros, tal como está en Airflows (se repite en cada reserva de la factura; no sumar)."
@@ -262,7 +275,8 @@ Fields:
 - "date_to": DATE, NULL, "Fin del periodo que cubre la factura."
 - "count": INT8, NOT NULL, "Número de reservas del marketplace confirmadas en el periodo, entre las que se reparte la factura."
 - "cost": NUMERIC, NULL, "Coste imputado a esta reserva: amount / count, en euros. Esta es la columna que se suma."
-- "ts": TIMESTAMP, NULL, "Fecha y hora en que el ETL cargó la fila."
+- "hash": VARCHAR, NULL, "md5 de las columnas de negocio de la fila. Lo pone la publicación de silver a gold para no reescribir filas que no cambian; no tiene significado de negocio."
+- "ts": TIMESTAMP, NULL, "Última vez que cambió la fila: se publica por MERGE desde silver.marketplace y solo se reescriben las filas que cambian."
 
 Table: "gold"."tb"
 Description: "Trial Balance (balance de sumas y saldos) de Cotown desde SAP, en formato largo: una fila por empresa, clave (cuenta + servicio + asset + categoría) y mes, con el movimiento del mes. No la carga el ETL sino el proceso batch del TB (back/tb) al procesar una carga correcta del Excel de SAP en Airflows; cada carga sustituye sus meses. Se cruza con gold.date por date (o mes = gold.date.yearmonth). El asset no cruza directamente con gold.building.id: usa 4 dígitos (BAI0033 frente a BAI033) y tiene excepciones."
@@ -282,3 +296,45 @@ Fields:
 - "importe": NUMERIC(15,2), NOT NULL, "Movimiento del mes en euros con el signo de SAP (no es saldo; nunca 0). Por empresa y mes, la suma de todas las filas es 0."
 - "tb_upload_id": INT8, NOT NULL, "Carga de Airflows (Batch.Tb_upload) que generó la fila."
 - "ts": TIMESTAMP, NULL, "Fecha y hora en que se cargó la fila."
+
+Table: "silver"."owner"
+Description: "Staging de gold.owner: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.owner sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."location"
+Description: "Staging de gold.location: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.location sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."flat_type"
+Description: "Staging de gold.flat_type: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.flat_type sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."place_type"
+Description: "Staging de gold.place_type: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.place_type sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."product"
+Description: "Staging de gold.product: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.product sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."building"
+Description: "Staging de gold.building: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.building sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."building_value"
+Description: "Staging de gold.building_value: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.building_value sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."resource"
+Description: "Staging de gold.resource: el ETL la vacía y la llena entera en cada carga del paso general, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.resource sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."booking"
+Description: "Staging de gold.booking: el ETL la vacía y la llena entera en cada carga del paso booking, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.booking sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."marketplace"
+Description: "Staging de gold.marketplace: el ETL la vacía y la llena entera en cada carga del paso booking, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.marketplace sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."income"
+Description: "Staging de gold.income: el ETL la vacía y la llena entera en cada carga del paso income, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.income sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."beds"
+Description: "Staging de gold.beds: el ETL la vacía y la llena entera en cada carga del paso beds, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.beds sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."occupancy"
+Description: "Staging de gold.occupancy: el ETL la vacía y la llena entera en cada carga del paso occupancy, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.occupancy sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."
+
+Table: "silver"."resource_history"
+Description: "Staging de gold.resource_history: el ETL la vacía y la llena entera en cada carga del paso history, y la publicación la lleva a gold por MERGE. Mismas columnas que gold.resource_history sin hash ni ts, sin claves ni restricciones, UNLOGGED. No se consulta: puede estar vacía o a medias durante una carga; los datos son los de gold."

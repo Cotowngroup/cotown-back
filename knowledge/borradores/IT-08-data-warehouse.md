@@ -11,12 +11,12 @@ Este capítulo describe el data warehouse de Cotown: qué datos contiene, de dó
 | Pieza | Descripción |
 |---|---|
 | **Servidor** | `data.cotown.com` (Azure). |
-| **Base de datos** | PostgreSQL 16 en Docker, base `dw`, esquema `gold`. Se reinicia cada día a las 04:00. |
+| **Base de datos** | PostgreSQL 18 en Docker, base `dw`. Esquema `gold`, el que lee Power BI, y esquema `silver`, área de carga del ETL. Se reinicia cada día a las 04:00. |
 | **Proceso de carga (ETL)** | Programa Python (`etl.py`, con pandas) en `~/etl` del mismo servidor. Lee de la base de datos de Airflows (por un túnel SSH), de Airflows por GraphQL (ficheros Excel de forecast y presupuesto) y, para contabilidad, de SAP Business ByDesign. |
 | **Programación** | `crontab` del servidor: a las 03:00 y cada 2 horas entre las 7:00 y las 17:00. |
 | **Consumo** | Power BI, conectado directamente a las tablas del esquema `gold`. |
 
-Cada ejecución **recalcula todo**: vacía cada tabla y la vuelve a cargar desde el origen, de modo que el data warehouse refleja siempre el estado actual de Airflows, con un retraso máximo de unas 2 horas en horario laboral.
+Cada ejecución **recalcula todo** en `silver` y lo **publica** en `gold` de una vez (ver 8.5, *Publicación en gold*). Así el data warehouse refleja siempre el estado actual de Airflows, con un retraso máximo de unas 2 horas en horario laboral, y Power BI nunca ve una tabla vacía ni a medias: o la carga anterior completa, o la nueva completa.
 
 ## 8.3 Unidades y conceptos
 
@@ -50,9 +50,13 @@ Esquema `gold`, en estrella: una tabla de recursos y unas dimensiones, alrededor
 | `marketplace` | Hecho | Factura de marketplace y reserva | Coste de la comisión repartido entre las reservas del periodo. |
 | `gl` | Hecho | Apunte contable | Libro mayor de SAP (carga desactivada hoy). |
 
+Las tablas que carga el ETL tienen además dos columnas técnicas: `ts`, la última vez que cambió la fila, y `hash`, la huella de sus columnas de negocio. La clave `id` de las filas calculadas es su prefijo y su grano (por ejemplo, `BDR|AMG026.01.01.H01|2024-01-01`), así que el mismo hecho conserva su `id` de una carga a otra.
+
 ## 8.5 Proceso de carga
 
-En producción se ejecutan, en este orden: **general → booking → forecast → income → beds → occupancy → history**.
+En producción se ejecutan, en este orden: **general → booking → forecast → income → beds → occupancy → history**, y al final la **publicación en gold**. Se lanza con un solo comando, `etl.py --steps general booking income beds occupancy history`. También se pueden lanzar pasos sueltos: entonces solo se publican sus tablas.
+
+Cada paso vacía sus tablas de `silver` y las carga enteras. Si una consulta o un fichero no se puede leer, si un cálculo falla o si una fila no entra, el paso falla.
 
 ### General (dimensiones)
 
@@ -102,6 +106,16 @@ Para cada recurso y mes: situación (cosharing, LAU, pre-capex, capex, retail, p
 ### Business Plan
 
 El Business Plan es una **foto fija** de los escenarios estabilizados (camas, ocupación e ingresos) que no cambia con cada carga. Para tomar una foto nueva, se vacía el parámetro `COPY_STABILISED` en Airflows (*Administración › Parámetros*): en la siguiente ejecución el ETL copia los escenarios estabilizados como Business Plan, guarda una copia fechada y vuelve a rellenar el parámetro con la fecha.
+
+### Publicación en gold
+
+Si todos los pasos han ido bien, el ETL publica sus tablas de `silver` en `gold` en una sola transacción. Si alguno falla, no publica nada y termina con código de error 1.
+
+1. **Comprobaciones previas.** No se publica nada si alguna tabla de `silver` está vacía, si pierde más de un 5 % de filas frente a `gold` (y más de 50), si tiene `id` nulos o repetidos, o si algún hecho apunta a un recurso, propietario o localidad que no existe.
+2. **Fusión (`MERGE`).** Altas, cambios y bajas. Solo se reescriben las filas cuyo contenido ha cambiado. Las dimensiones se dan de alta antes que los hechos y de baja después.
+3. **Comprobación final.** Antes de confirmar, cada tabla de `gold` tiene que ser idéntica a la de `silver`. Si no, se deshace todo.
+
+Si la publicación no se hace, `gold` se queda con la carga anterior completa. El log (`log/etl.log`) dice qué ha fallado y, si se publica, cuántas altas, cambios y bajas tiene cada tabla.
 
 ### Contabilidad (GL)
 

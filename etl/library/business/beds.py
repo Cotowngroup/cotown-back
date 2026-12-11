@@ -12,6 +12,7 @@ logger = logging.getLogger('COTOWN')
 
 # Custom includes
 from library.business.constants import START_DATE, END_DATE
+from library.business.ids import stable_id
 
 
 # ###################################################
@@ -221,8 +222,7 @@ def beds_real_calc(dbClient):
 
   # Index
   df = df.reset_index(drop=True)
-  df['id'] = (df.index + 1).astype(str).str.zfill(6)
-  df['id'] = 'BDR' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'BDR', ['resource', 'date'])
   logger.info('- Real beds and nights calculated')
   dbClient.putconn(con)
   return df
@@ -287,8 +287,7 @@ def beds_forecast_calc(dbClient):
 
   # Index
   df = df.reset_index(drop=True)
-  df['id'] = (df.index + 1).astype(str).str.zfill(6)
-  df['id'] = 'BDF' + df['id'].astype(str)
+  df['id'] = stable_id(df, 'BDF', ['resource', 'date'])
   logger.info('- Forecast beds and nights calculated')
   dbClient.putconn(con)
   return df
