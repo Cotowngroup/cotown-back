@@ -17,7 +17,7 @@ from library.services.config import settings
 # ###################################################
 
 # URL
-url = 'https://my429724.businessbydesign.cloud.sap/sap/byd/odata/ana_businessanalytics_analytics.svc/RPFINGLAU02_Q0001QueryResults'
+url = settings.SAPURL_LAU
 
 # Query string
 params = {
@@ -25,6 +25,11 @@ params = {
 '$filter': "(PARA_SETOFBKS eq 'ES01' and PARA_COMPANY eq 'VDS0000001' and CCREATION_DATE ge datetime'2024-07-01T00:00:00')",
 '$format': "json"
 }
+
+# Auth (.settings.toml / .secrets.toml)
+username = settings.SAPUSER
+password = settings.SAPPASS
+
 
 # ###################################################
 # Utils
@@ -44,7 +49,7 @@ def get_date(value):
 def main():
 
     # Request
-    response = requests.get(url, params=params, auth=HTTPBasicAuth(settings.SAPUSER, settings.SAPPASS))
+    response = requests.get(url, params=params, auth=HTTPBasicAuth(username, password))
     if response.status_code != 200:
         print(response.status_code)
         return
