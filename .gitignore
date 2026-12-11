@@ -8,3 +8,7 @@ upload/content/**
 contra*.pdf
 etl/csv/*.csv
 .secrets.toml
+
+# Keys and certificates: never in the repo
+*.pem
+*.key
