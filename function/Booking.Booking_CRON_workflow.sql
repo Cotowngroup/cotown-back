@@ -5,6 +5,8 @@ DECLARE
 
 BEGIN
 
+  -- Usuario real para la auditoría (Admin.audit)
+  PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
   RESET ROLE;
 
   -- Caduca las solicitudes pendientes de pago pasadas de fecha

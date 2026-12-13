@@ -17,6 +17,8 @@ BEGIN
 
       -- Superuser ROLE
       curr_user := CURRENT_USER;
+      -- Usuario real para la auditoría (Admin.audit)
+      PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
       RESET ROLE; 
 
       SELECT "Payment_method_id" into payment_method_id FROM "Customer"."Customer" WHERE id = NEW."Customer_id";

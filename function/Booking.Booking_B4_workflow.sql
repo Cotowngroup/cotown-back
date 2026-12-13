@@ -50,6 +50,8 @@ BEGIN
     -- Update fee (delete + update)
     ELSE
       curr_user := CURRENT_USER;
+      -- Usuario real para la auditoría (Admin.audit)
+      PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
       RESET ROLE;
       DELETE FROM "Billing"."Payment" WHERE "Payment_type" = 'booking' AND "Customer_id" = NEW."Customer_id" AND "Booking_id" = NEW.id;
       IF NEW."Booking_fee" > 0 THEN
@@ -79,6 +81,8 @@ BEGIN
     -- Update deposit (delete + update)
     ELSE
       curr_user := CURRENT_USER;
+      -- Usuario real para la auditoría (Admin.audit)
+      PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
       RESET ROLE;
       DELETE FROM "Billing"."Payment" WHERE "Payment_type" = 'deposito' AND "Customer_id" = NEW."Customer_id" AND "Booking_id" = NEW.id;
       -- Deposit is 0
@@ -229,6 +233,8 @@ BEGIN
 
   -- Superuser ROLE
   curr_user := CURRENT_USER;
+  -- Usuario real para la auditoría (Admin.audit)
+  PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
   RESET ROLE;
 
   -- Depósito

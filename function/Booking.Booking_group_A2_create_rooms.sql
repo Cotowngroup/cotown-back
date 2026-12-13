@@ -24,6 +24,8 @@ BEGIN
   --END IF;
 
   -- Get place ids from codes
+  -- Usuario real para la auditoría (Admin.audit)
+  PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
   RESET ROLE;
   SELECT array_agg(id) INTO resource_ids FROM "Resource"."Resource" WHERE "Code" = ANY(NEW."Room_ids");
 

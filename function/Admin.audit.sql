@@ -7,8 +7,8 @@ DECLARE
 
 BEGIN
 
-  -- User
-  curr_user := CURRENT_USER;
+  -- User: el real de la transacción si un trigger lo guardó antes de su RESET ROLE; si no, el actual
+  curr_user := COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER);
   
   -- Insert data
   IF TG_OP = 'INSERT' THEN
@@ -19,9 +19,10 @@ BEGIN
 
   -- Update data
   IF TG_OP = 'UPDATE' THEN
-    -- Procesos masivos (core.skip_audit en la transacción) o UPDATE sin cambios: se conserva la auditoría anterior
-    IF COALESCE(current_setting('core.skip_audit', true), 'false') = 'true'
-       OR to_jsonb(NEW) = to_jsonb(OLD) THEN
+    -- Usuario técnico o procesos masivos (core.skip_audit en la transacción): se conserva la auditoría anterior.
+    -- Los UPDATE sin cambios los resuelve Admin.unchanged (<Tabla>_B9_unchanged), que se ejecuta tras los demás triggers.
+    IF curr_user = 'modelsadmin'
+       OR COALESCE(current_setting('core.skip_audit', true), 'false') = 'true' THEN
       NEW."Updated_by" := OLD."Updated_by";
       NEW."Updated_at" := OLD."Updated_at";
     ELSE

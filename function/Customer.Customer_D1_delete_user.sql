@@ -6,6 +6,8 @@ DECLARE
  
 BEGIN
 
+  -- Usuario real para la auditoría (Admin.audit)
+  PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
   RESET ROLE;
   user_name := CONCAT('C', LPAD(OLD.id::text, 6, '0'));
   DELETE FROM "Models"."User" WHERE "username" = user_name;

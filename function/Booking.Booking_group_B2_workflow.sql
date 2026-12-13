@@ -17,6 +17,8 @@ BEGIN
 
     -- Superuser
   curr_user := CURRENT_USER;
+  -- Usuario real para la auditoría (Admin.audit)
+  PERFORM set_config('core.user', COALESCE(NULLIF(current_setting('core.user', true), ''), CURRENT_USER), true);
   RESET ROLE;
 
   -- Tentative
