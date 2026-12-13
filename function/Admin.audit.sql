@@ -19,9 +19,17 @@ BEGIN
 
   -- Update data
   IF TG_OP = 'UPDATE' THEN
-    -- Usuario técnico o procesos masivos (core.skip_audit en la transacción): se conserva la auditoría anterior.
-    -- Los UPDATE sin cambios los resuelve Admin.unchanged (<Tabla>_B9_unchanged), que se ejecuta tras los demás triggers.
-    IF curr_user = 'modelsadmin'
+    -- El trigger (<Tabla>_B9_audit_insert) se ejecuta tras los de negocio (B1..B7), así que NEW ya es la fila final.
+    IF (to_jsonb(NEW) - 'Updated_at' - 'Updated_by') = (to_jsonb(OLD) - 'Updated_at' - 'Updated_by') THEN
+      -- Sin cambios y en cascada (lanzado desde otro trigger): no se escribe la fila ni se disparan sus AFTER
+      IF pg_trigger_depth() > 1 THEN
+        RETURN NULL;
+      END IF;
+      -- Sin cambios y directo (ERP, API, scripts con SET id = id): se escribe, con la auditoría anterior
+      NEW."Updated_by" := OLD."Updated_by";
+      NEW."Updated_at" := OLD."Updated_at";
+    -- Usuario técnico o procesos masivos (core.skip_audit en la transacción): se conserva la auditoría anterior
+    ELSIF curr_user = 'modelsadmin'
        OR COALESCE(current_setting('core.skip_audit', true), 'false') = 'true' THEN
       NEW."Updated_by" := OLD."Updated_by";
       NEW."Updated_at" := OLD."Updated_at";
