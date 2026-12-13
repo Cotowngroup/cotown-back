@@ -375,7 +375,6 @@ Un capítulo por prioridad y, dentro de cada uno, por área:
 - [ ] 🟢 `app/library/services/ac.py`: ActiveCampaign, sustituido por Pipedrive; no se importa. [E]
 - [ ] 🟢 Informe Excel **ActiveCampaign** (`app/templates/report/ac.*` y su entrada en `front/cotown/src/app/pages/reports/reports.component.ts:36`): obsoleto (confirmado por Alejandro 2026-10-21). Retirarlo. [E]
 - [ ] 🟢 `function/Customer.Customer_D2_delete_keycloak_user.py`, `Provider.Provider_A2_create_keycloak_user.py`, `Provider.Provider_D2_delete_keycloak_user.py`: llaman a rutas que no existen y no están desplegados en Airflows. [E, BD 2026-10-20]
-- [ ] 🟢 `function/Resource.Resource_B2_history.sql`: no está desplegado en Airflows. [E, BD 2026-10-20]
 - [ ] 🟢 `function/Billing.Invoice_line_CRON_management_fee.sql`: no tiene programación, nunca se ejecuta (pone a NULL los management fees del mes; el trigger `Invoice_line_B1_change` los recalcularía en el mismo UPDATE). [E, BD 2026-10-20]
 - [ ] 🟢 Funciones `create_airflows_user`, `delete_airflows_user`, `get_provider`, `get_customer` en `app/library/business/queries.py`: sin uso. [I]
 - [ ] 🟢 Import `q_change_contract` en `app/library/api/misc.py`: sin uso. [E]
