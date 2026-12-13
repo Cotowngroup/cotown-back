@@ -315,6 +315,21 @@ BEGIN
 		change := CONCAT('La solicitud ha caducado el día ', NEW."Expiry_date");
 	END IF;
 
+  -- A DOCUMENTACION KO
+  IF (NEW."Status" = 'documentacionko') THEN
+    change := CONCAT('Vencido el plazo de documentación el día ', NEW."Documentation_limit");
+  END IF;
+
+  -- A CHECK IN
+  IF (NEW."Status" = 'checkin') THEN
+    change := CONCAT('Check-in (fecha de entrada ', COALESCE(NEW."Check_in", NEW."Date_from"), ')');
+  END IF;
+
+  -- A CHECK OUT
+  IF (NEW."Status" = 'checkout') THEN
+    change := CONCAT('Check-out (fecha de salida ', COALESCE(NEW."Check_out", NEW."Date_to"), ')');
+  END IF;
+
   -- A CONFIRMADA
   IF (NEW."Status" = 'confirmada') THEN
     -- Confirmada
@@ -366,8 +381,10 @@ BEGIN
     INSERT
       INTO "Customer"."Customer_email" ("Customer_id", "Template", "Entity_id")
       VALUES (NEW."Customer_id", NEW."Status", NEW.id);
-    -- Log
-    change := 'Solicitud descartada.';
+    -- Log (en descartadapagada se conserva el mensaje de su bloque)
+    IF NEW."Status" = 'descartada' THEN
+      change := 'Solicitud descartada.';
+    END IF;
     IF (NEW."Booking_fee_returned" IS NOT NULL) THEN
       change := CONCAT(change, ' Hay que devolver el booking con por importe de: ', NEW."Booking_fee_returned");
     END IF;
@@ -417,6 +434,10 @@ BEGIN
       DELETE FROM "Billing"."Payment" WHERE "Booking_id" = NEW.id AND "Payment_date" IS NULL;
       EXCEPTION WHEN OTHERS THEN NULL;
     END;
+    -- Log (solo al pasar a cancelada, no si se cambia el recurso de una ya cancelada)
+    IF OLD."Status" IS DISTINCT FROM 'cancelada' THEN
+      change := CONCAT('Reserva cancelada (estado anterior: ', OLD."Status", ')');
+    END IF;
   END IF;
 
   -- A IN HOUSE (BOTON 'CHECK IN OK')

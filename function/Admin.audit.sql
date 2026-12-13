@@ -19,8 +19,15 @@ BEGIN
 
   -- Update data
   IF TG_OP = 'UPDATE' THEN
-    NEW."Updated_by" := curr_user;
-    NEW."Updated_at" := NOW();
+    -- Procesos masivos (core.skip_audit en la transacción) o UPDATE sin cambios: se conserva la auditoría anterior
+    IF COALESCE(current_setting('core.skip_audit', true), 'false') = 'true'
+       OR to_jsonb(NEW) = to_jsonb(OLD) THEN
+      NEW."Updated_by" := OLD."Updated_by";
+      NEW."Updated_at" := OLD."Updated_at";
+    ELSE
+      NEW."Updated_by" := curr_user;
+      NEW."Updated_at" := NOW();
+    END IF;
     --!record = to_jsonb(OLD);
     --!WITH jsonb_diff AS (
     --!  SELECT key, value AS value1, NULL::jsonb AS value2
